@@ -1,3 +1,3 @@
-# Mind
+# Herringbone AI
 
 ### Recon
