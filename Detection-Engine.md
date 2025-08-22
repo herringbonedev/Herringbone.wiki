@@ -13,6 +13,7 @@ docker run -p 7002:7002 <ruleset_image>:<tag>
 ```
 
 For Kubernetes distributions using Argo the manifests in the kustomization directory: 
+
 https://github.com/herringbonedev/Herringbone/tree/main/kustomize/detectionengine_ruleset
 
 
