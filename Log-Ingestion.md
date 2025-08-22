@@ -1,5 +1,3 @@
-# Herringbone Log Ingestion
+# Receivers
 
-## Receivers
-
-## Enrichment
+# Enrichment
