@@ -1,5 +1,3 @@
-# Herringbone API
+# Apps
 
-### Apps
-
-### Logs
+# Logs
