@@ -16,3 +16,7 @@ Herringbone is built from modular elements, each designed to perform a specific 
 Elements combine to form Units, which define the broader mission they are meant to accomplish. For example, the Detection Engine is a Unit composed of two elements: Ruleset and Detector. On their own, these elements don’t function as a full detection system. But together, the Ruleset manages detection rules, while the Detector applies those rules to incoming data, identifying matches and alerting the end user. Combined, they operate as a complete Detection Engine.
 
 You don’t need to deploy an entire Unit of elements, only the ones you actually need, if any at all.
+
+## Mind
+
+This is a special Unit composed of AI-powered elements. The models within these components are designed to be interchangeable, giving you the flexibility to BYOM (Bring Your Own Model). With Mind elements, the strength and accuracy of your Herringbone deployment scales directly with the quality of the models you choose to integrate.
