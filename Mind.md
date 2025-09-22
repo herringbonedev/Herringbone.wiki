@@ -1,3 +1,0 @@
-# Herringbone AI
-
-# Recon
