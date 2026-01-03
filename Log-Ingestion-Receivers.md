@@ -33,3 +33,20 @@ This receiver mode will accept any message sent over the `TCP` or `UDP` protocol
 This mode starts an API server that accepts a `data` argument at the `/receiver` route with the raw log data.
 
 `<receiver_api>/receiver?data=<raw log>`
+
+### Forwarders and remote receivers
+
+You can start the receiver container up in `REMOTE` mode by using the `RECEIVER_TYPE=REMOTE` environment variable.
+
+This will startup an HTTP endpoint `/logingestion/receiver/remote` that can accept messages in the forwarder format.
+
+To start a forwarder you can start a receiver as normal with the `RECEIVER_TYPE=TCP, UDP, or HTTP` and include an extra environment variable `FORWARD_ROUTE=<route to your remote>/logingestion/receiver/remote`.
+
+The receiver will accept messages like normal but know to pack the message in the forwarder format and ship it off to the remote.
+
+The remote will preserve the source address of the origin message.
+
+Some example cases for using a remote receiver:
+- Running the Herringbone stack in Kubernetes but don't want to be locked into advanced CNI configurations to preserve source address.
+- Guard remote receiver with database connection
+- Setting up an edge network of receivers
