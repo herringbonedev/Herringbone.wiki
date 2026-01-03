@@ -18,7 +18,7 @@ MONGO_USER=<secret>
 MONGO_PASS=<secret>
 ```
 
-## Where to run the receiver
+## Where to Run The Receiver
 
 Run the receiver anywhere is performs best. It does not need to run in the same cluster as the other Herringbone microservices. Run it in Kubernetes or a stand-alone docker container on a remote server. The only thing the receiver needs is to connect to the central MongoDB that the Herringbone instance uses. 
 
