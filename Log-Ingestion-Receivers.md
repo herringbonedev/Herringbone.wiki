@@ -24,7 +24,7 @@ Run the receiver anywhere is performs best. It does not need to run in the same 
 
 Note: If you are to run your receivers inside of a Kubernetes cluster it must be noted that the source addresses might be altered due to CNI configuration.
 
-### UDP / TCP receivers
+### UDP / TCP Receivers
 
 This receiver mode will accept any message sent over the `TCP` or `UDP` protocol and store it in the MongoDB.
 
@@ -34,7 +34,7 @@ This mode starts an API server that accepts a `data` argument at the `/receiver`
 
 `<receiver_api>/receiver?data=<raw log>`
 
-### Forwarders and remote receivers
+### Forwarders and Remote Receivers
 
 You can start the receiver container up in `REMOTE` mode by using the `RECEIVER_TYPE=REMOTE` environment variable.
 
