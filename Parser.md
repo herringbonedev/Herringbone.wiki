@@ -8,5 +8,7 @@ It produces consistent, typed field maps that downstream units (enrichment, dete
 A Parse Card defines how to extract structured fields from a raw log.
 It is a small, declarative rule set that tells the Parser what to look for (selectors) and what to produce (fields), without embedding source-specific logic in code.
 
-### CardSet service
+### CardSet Service
+
+
 
