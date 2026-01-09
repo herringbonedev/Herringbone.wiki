@@ -60,3 +60,39 @@ Create a new card using the `/parser/cardset/insert_card` route with the followi
   ]
 }
 ```
+
+Grab a list of Cards with a matching selector value using `/parser/cardset/pull_cards`
+```json
+{
+  "selector_type": "raw",
+  "selector_value": "sshd[",
+  "limit": 10
+}
+```
+
+You can also pull all Cards `/parser/cardset/pull_all_cards`
+
+For updating cards you must send a full Card to the `/parser/cardset/update_card` route
+```json
+{
+  "name": "Linux Mint - SSH Authentication event (v2)",
+  "selector": {
+    "type": "raw",
+    "value": "sshd["
+  },
+  "regex": [
+    { "auth_result": "(Failed|Accepted)" },
+    { "auth_user": "for\\s+(?:invalid\\s+user\\s+)?(\\S+)" },
+    { "source_ip": "from\\s+(\\S+)" },
+    { "auth_method": "(password|publickey)" }
+  ]
+}
+```
+
+Deleting Cards with a matching selector value `/parser/cardset/delete_cards`
+```json
+{
+  "selector_type": "raw",
+  "selector_value": "sshd["
+}
+```
