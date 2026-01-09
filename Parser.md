@@ -118,3 +118,14 @@ Use the `/parser/extractor/parse` with a Card and raw data to get the parsed res
   "input": "<34>Jan 7 sshd[1234]: Failed password for invalid user andrew from 203.0.113.45 port 22"
 }
 ```
+
+Example response:
+```json
+{
+  "results": {
+    "auth_result": ["Failed"],
+    "auth_user": ["andrew"],
+    "source_ip": ["203.0.113.45"]
+  }
+}
+```
