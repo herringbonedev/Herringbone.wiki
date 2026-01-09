@@ -25,7 +25,7 @@ It is a small, declarative rule set that tells the Parser what to look for (sele
 | `jsonp key`        | string      | Output field name written to `parsed.<key>`                             | `http_method`                                    |
 | `jsonp value`      | string      | JSONPath expression evaluated against structured input                 | `$.request.method`                               
 
-### CardSet Service
+## CardSet
 
 Lightweight API for parse cards. It only handles creating, reading, updating, and deleting card definitions, while the actual parsing logic runs elsewhere. This separation keeps parsing deterministic and fast, and lets cards be safely versioned, tested, and evolved without touching the ingestion pipeline.
 
@@ -129,3 +129,6 @@ Example response:
   }
 }
 ```
+
+## Enrichment
+
