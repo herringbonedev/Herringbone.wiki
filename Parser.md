@@ -96,3 +96,25 @@ Deleting Cards with a matching selector value `/parser/cardset/delete_cards`
   "selector_value": "sshd["
 }
 ```
+
+## Extractor
+
+The Extractor microservice is a stateless utility that applies a single parse card to a single input. Given a card definition and either raw text or JSON, it runs the card’s regex and/or jsonp extractors and returns the structured results.
+
+Use the `/parser/extractor/parse` with a Card and raw data to get the parsed results
+```json
+{
+  "card": {
+    "selector": {
+      "type": "raw",
+      "value": "sshd["
+    },
+    "regex": [
+      { "auth_result": "(Failed|Accepted)" },
+      { "auth_user": "for\\s+(?:invalid\\s+user\\s+)?(\\S+)" },
+      { "source_ip": "from\\s+(\\S+)" }
+    ]
+  },
+  "input": "<34>Jan 7 sshd[1234]: Failed password for invalid user andrew from 203.0.113.45 port 22"
+}
+```
