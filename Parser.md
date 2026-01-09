@@ -23,4 +23,4 @@ It is a small, declarative rule set that tells the Parser what to look for (sele
 | `jsonp`            | array       | List of JSON-path based extraction rules                                | `[ { "http.method": "$.request.method" } ]`      |
 | `jsonp[*]`         | object      | Single JSON-path extractor                                              | `{ "status": "$.response.status" }`               |
 | `jsonp key`        | string      | Output field name written to `parsed.<key>`                             | `http_method`                                    |
-| `jsonp value`      | string      | JSONPath expression evaluated against structured input                 | `request.method`                               
+| `jsonp value`      | string      | JSONPath expression evaluated against structured input                 | `$.request.method`                               
