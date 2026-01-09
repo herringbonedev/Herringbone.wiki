@@ -14,7 +14,7 @@ It is a small, declarative rule set that tells the Parser what to look for (sele
 |--------------------|-------------|-------------------------------------------------------------------------|---------------------------------------------------|
 | `name`             | string      | Human-readable name of the parse card                                   | `Linux Mint - SSH Authentication event`           |
 | `selector`         | object      | Gate that determines when this card should run                          | `{ "type": "raw", "value": "sshd[" }`             |
-| `selector.type`    | string      | Selector strategy                                                       | `raw`, `source`, `json`                           |
+| `selector.type`    | string      | Selector strategy                                                       | `raw`, `source_address`                           |
 | `selector.value`   | string      | Substring or key used to match incoming logs                            | `sshd[`                                           |
 | `regex`            | array       | List of regex-based extraction rules                                    | `[ { "auth_user": "for\\s+user..." } ]`           |
 | `regex[*]`         | object      | Single regex extractor                                                  | `{ "source_ip": "from\\s+(\\S+)" }`               |
