@@ -132,3 +132,45 @@ Example response:
 
 ## Enrichment
 
+Events are written to MongoDB and tracked with an `event_state` document that records whether parsing has completed. the **Enrichment** service runs continuously, polling for unparsed events, loading the raw log data, and evaluating it against configured parse cards. When a card matches, the service sends the card and raw log to the extractor service, stores the extracted fields as parse results, and then marks the event as parsed so it is not processed again.
+
+*If you want to reprocess an event, mark the event's state object in the `event_state` collection with `parsed=false`*
+
+```
+                 +--------------------+
+                 |    MongoDB         |
+                 |--------------------|
+                 | events             |
+                 | event_state        |
+                 | parse_cards        |
+                 | parse_results      |
+                 +----------+---------+
+                            ^
+                            |
+                read / write |
+                            |
+        +-------------------+-------------------+
+        |    Enrichment (Parser) Service        |
+        |---------------------------------------|
+        | 1. Poll event_state where parsed=false|
+        | 2. Load corresponding event           |
+        | 3. Load all parse_cards                |
+        | 4. Match card selectors to event      |
+        | 5. Send matching cards to Extractor   |
+        | 6. Store parse_results                |
+        | 7. Mark event_state parsed=true       |
+        +-------------------+-------------------+
+                            |
+                            | HTTP POST
+                            v
+                 +--------------------+
+                 |   Extractor API    |
+                 |--------------------|
+                 | Input              |
+                 |  - Card definition |
+                 |  - Raw log string  |
+                 |                    |
+                 | Output             |
+                 |  - Extracted fields|
+                 +--------------------+
+```
