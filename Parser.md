@@ -29,3 +29,34 @@ It is a small, declarative rule set that tells the Parser what to look for (sele
 
 Lightweight API for parse cards. It only handles creating, reading, updating, and deleting card definitions, while the actual parsing logic runs elsewhere. This separation keeps parsing deterministic and fast, and lets cards be safely versioned, tested, and evolved without touching the ingestion pipeline.
 
+The service requires a MongoDB connection for Card storage.
+```
+MONGO_HOST=
+MONGO_PORT=
+MONGO_USER=
+MONGO_PASS=
+DB_NAME=
+AUTH_DB=
+```
+
+Create a new card using the `/parser/cardset/insert_card` route with the following example data
+```json
+{
+  "name": "Linux Mint - SSH Authentication event",
+  "selector": {
+    "type": "raw",
+    "value": "sshd["
+  },
+  "regex": [
+    {
+      "auth_result": "(Failed|Accepted)"
+    },
+    {
+      "auth_user": "for\\s+(?:invalid\\s+user\\s+)?(\\S+)"
+    },
+    {
+      "source_ip": "from\\s+(\\S+)"
+    }
+  ]
+}
+```
