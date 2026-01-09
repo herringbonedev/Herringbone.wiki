@@ -134,8 +134,6 @@ Example response:
 
 Events are written to MongoDB and tracked with an `event_state` document that records whether parsing has completed. the **Enrichment** service runs continuously, polling for unparsed events, loading the raw log data, and evaluating it against configured parse cards. When a card matches, the service sends the card and raw log to the extractor service, stores the extracted fields as parse results, and then marks the event as parsed so it is not processed again.
 
-*If you want to reprocess an event, mark the event's state object in the `event_state` collection with `parsed=false`*
-
 ```
                  +--------------------+
                  |    MongoDB         |
