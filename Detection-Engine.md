@@ -219,8 +219,6 @@ Detection is set to `true` if any rule matches.
 
 Only the first matched rule is used as the primary rule identifier for orchestration.
 
----
-
 ### Correlation Handling
 
 Correlation values are extracted from the `correlate_on` field of matched rules and aggregated into a single list.
