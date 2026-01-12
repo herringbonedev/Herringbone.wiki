@@ -137,8 +137,124 @@ It is a pure evaluation service.
   }
 }
 ```
+# Detector
 
-- The matcher receives the rule and log data directly from the detector.
-- Only the `matched` boolean and `details` string are used by downstream services.
-- Correlation and incident handling are performed later in the detection pipeline.
-- The service is stateless and safe to scale horizontally.
+The Detector service orchestrates detection at scale. It runs as a continuous worker process and evaluates parsed events against all configured detection rules.
+
+It is responsible for coordinating rule evaluation, persisting detection results, extracting correlation fields, and notifying the incident orchestration pipeline.
+
+**Responsibilities**
+
+The detector performs the following actions:
+
+- polls MongoDB for unprocessed parsed events
+- loads all detection rules from the rules collection
+- evaluates each rule using the Matcher API
+- aggregates results into a structured analysis document
+- extracts correlation fields from matched rules
+- persists detection results to `event_state`
+- optionally writes to the `detections` collection
+- notifies the orchestrator service when a detection occurs
+
+**Processing Model**
+- Single-event processing (one event at a time)
+- Continuous polling worker
+- Stateless between events
+- Short sleep backoff when idle or on error
+
+**Event Selection Criteria**
+
+Events are selected from the `event_state` collection where:
+
+```json
+{
+  "parsed": true,
+  "detected": false
+}
+```
+
+The corresponding event document is then loaded from the `events` collection.
+
+All detection rules are loaded directly from MongoDB on each processing cycle from the configured rules collection.
+
+The MongoDB `_id` field is removed before rules are evaluated.
+
+**Detector Workflow**
+
+```
+1. Poll event_state where:
+       parsed = true
+       detected = false
+2. Load corresponding event document
+3. Load all detection rules from MongoDB
+4. For each rule:
+       call Matcher service
+5. Build analysis result
+6. Extract correlate_on fields from matched rules
+7. Update event_state with detection outcome
+8. If detection=true:
+       notify orchestrator
+9. Optionally write to detections collection
+```
+
+## Analysis Output Structure
+
+The detector produces an analysis document for each processed event:
+
+```json
+{
+  "detection": true,
+  "details": [
+    {
+      "rule_name": "Suspicious SSH brute force",
+      "severity": 90,
+      "description": "Multiple failed SSH logins",
+      "matched": true,
+      "matcher_details": "...",
+      "matcher_rule": { },
+      "correlate_on": ["parsed.source_ip"]
+    }
+  ]
+}
+```
+
+Detection is set to `true` if any rule matches.
+
+Only the first matched rule is used as the primary rule identifier for orchestration.
+
+---
+
+### Correlation Handling
+
+Correlation values are extracted from the `correlate_on` field of matched rules and aggregated into a single list.
+
+These values are stored in the `event_state` document and forwarded to the orchestrator service.
+
+## Persistence
+
+After evaluation, the detector updates the `event_state` collection with:
+
+- detection outcome
+- full analysis document
+- extracted correlation values
+- maximum severity of matched rules
+- last processing stage
+- last update timestamp
+
+If configured, the detector also writes a summary document to the `detections` collection.
+
+### Orchestrator Notification
+
+When detection is true, the detector sends a payload to the orchestrator service:
+
+```json
+{
+  "detection_id": "<event_id>",
+  "rule_id": "<rule name or id>",
+  "event_ids": ["<event_id>"],
+  "severity": 92,
+  "correlate_on": ["parsed.source_ip"],
+  "priority": "high",
+  "timestamp": "2026-01-11T21:14:00Z"
+}
+```
