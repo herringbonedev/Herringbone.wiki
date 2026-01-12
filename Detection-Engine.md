@@ -34,21 +34,6 @@ Rules operate only on parsed fields (for example `parsed.auth_user`, `parsed.sou
 | `rule.regex` | string | Pattern to match | `(?i)\b(curl|wget|nc)\b` |
 | `correlate_on` | array | Optional fields used for incident correlation | `["parsed.source_ip"]` |
 
-## Example Rule
-
-```json
-{
-  "name": "Sudo suspicious command",
-  "severity": 85,
-  "description": "Sudo used for potentially dangerous command.",
-  "rule": {
-    "key": "parsed.command",
-    "regex": "(?i)\\b(curl|wget|nc|netcat|socat)\\b"
-  },
-  "correlate_on": ["parsed.source_ip"]
-}
-```
-
 ## Ruleset Service
 
 The Ruleset service is a lightweight API responsible only for creating, reading, updating, and deleting detection rules. It performs schema validation and stores rules in MongoDB but does not perform detection.
@@ -99,3 +84,61 @@ Update an existing rule `/detectionengine/ruleset/update_rule`
 Get all saved rules `/detectionengine/ruleset/get_rules`
 
 Delete a rule by object ID `/detectionengine/ruleset/delete_rule?id=<objectid>`
+
+# Matcher
+
+The Matcher microservice evaluates one detection rule against one structured log document and returns a deterministic match decision.
+
+It does not:
+
+- access MongoDB
+- manage state
+- perform correlation
+- emit incidents
+
+It is a pure evaluation service.
+
+## Matcher API
+
+`POST /detectionengine/matcher/find_match`
+
+**Request**
+
+```json
+{
+  "rule": {
+    "key": "parsed.auth_result",
+    "regex": "Failed"
+  },
+  "log_data": {
+    "parsed": {
+      "auth_result": "Failed",
+      "source_ip": "203.0.113.45"
+    }
+  }
+}
+```
+
+**Response**
+
+```json
+{
+  "matched": true,
+  "details": "regex matched parsed.auth_result",
+  "rule": {
+    "key": "parsed.auth_result",
+    "regex": "Failed"
+  },
+  "log_data": {
+    "parsed": {
+      "auth_result": "Failed",
+      "source_ip": "203.0.113.45"
+    }
+  }
+}
+```
+
+- The matcher receives the rule and log data directly from the detector.
+- Only the `matched` boolean and `details` string are used by downstream services.
+- Correlation and incident handling are performed later in the detection pipeline.
+- The service is stateless and safe to scale horizontally.
