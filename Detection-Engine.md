@@ -4,10 +4,10 @@ Herringbone’s Detection Engine evaluates parsed events against declarative det
 
 It separates rule storage, rule evaluation, and matching logic into independent components so detection remains:
 
-- deterministic (same input → same result)  
+- deterministic
 - stateless at evaluation time  
 - horizontally scalable  
-- explainable (rule driven, not opaque ML)  
+- explainable
 - safe to operate continuously  
 
 The unit is composed of three parts:
