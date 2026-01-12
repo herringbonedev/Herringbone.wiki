@@ -16,15 +16,11 @@ The unit is composed of three parts:
 - **Matcher** – stateless rule evaluator  
 - **Detector** – worker that orchestrates detection at scale  
 
----
-
 ## Rules
 
 A Detection Rule defines what constitutes suspicious or malicious behavior over structured event data.
 
 Rules operate only on parsed fields (for example `parsed.auth_user`, `parsed.source_ip`) and never on raw logs directly. This ensures detection logic remains consistent regardless of log source format.
-
----
 
 ## Anatomy of a Rule
 
@@ -37,8 +33,6 @@ Rules operate only on parsed fields (for example `parsed.auth_user`, `parsed.sou
 | `rule.key` | string | Parsed field to evaluate | `parsed.command` |
 | `rule.regex` | string | Pattern to match | `(?i)\b(curl|wget|nc)\b` |
 | `correlate_on` | array | Optional fields used for incident correlation | `["parsed.source_ip"]` |
-
----
 
 ## Example Rule
 
