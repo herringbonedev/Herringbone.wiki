@@ -260,7 +260,7 @@ flowchart LR
     EV[(events)]
     ES[(event_state)]
     RL[(rules)]
-    DT[(detections<br/>(optional))]
+    DT[(detections optional)]
   end
 
   subgraph RS[Ruleset API]
@@ -271,21 +271,21 @@ flowchart LR
     DLOOP[Worker loop<br/>process_one()]
     DFETCH[Fetch one event<br/>parsed=true AND detected=false]
     DRULES[Load all rules<br/>from MongoDB]
-    DANALYZE[Analyze event<br/>rule-by-rule]
-    DWRITE[Persist result to event_state<br/>detected=true, detection, analysis,<br/>severity(max), correlate_on]
+    DANALYZE[Analyze event<br/>rule by rule]
+    DWRITE[Persist result to event_state<br/>detected=true, detection, analysis,<br/>severity max, correlate_on]
     DNOTIFY[Notify orchestrator<br/>when detection=true]
-    DSTORE[Write summary to detections<br/>(if configured)]
+    DSTORE[Write summary to detections<br/>if configured]
   end
 
   subgraph MT[Matcher API]
-    MIN[Input<br/>{ rule, log_data }]
-    MOUT[Output<br/>{ matched, details }]
+    MIN[Input<br/>rule and log_data]
+    MOUT[Output<br/>matched and details]
   end
 
-  ORCH[Orchestrator<br/>(Incidents pipeline)]
+  ORCH[Orchestrator<br/>Incidents pipeline]
 
-  RSCRUD -->|write/update/delete| RL
-  RL -->|read (direct DB load)| DRULES
+  RSCRUD -->|write update delete| RL
+  RL -->|direct DB load| DRULES
 
   ES -->|poll status| DFETCH
   EV -->|load event by event_id| DFETCH
@@ -293,14 +293,15 @@ flowchart LR
   DLOOP --> DRULES
   DRULES --> DANALYZE
 
-  DANALYZE -->|HTTP POST /detectionengine/matcher/find_match| MIN
+  DANALYZE -->|HTTP POST matcher| MIN
   MIN --> MOUT
   MOUT --> DANALYZE
 
   DANALYZE --> DWRITE
   DWRITE -->|update status| ES
   DWRITE --> DNOTIFY
-  DNOTIFY -->|HTTP POST ORCHESTRATOR_URL| ORCH
+  DNOTIFY -->|HTTP| ORCH
 
   DWRITE --> DSTORE
   DSTORE --> DT
+
