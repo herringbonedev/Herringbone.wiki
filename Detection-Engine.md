@@ -253,8 +253,6 @@ When detection is true, the detector sends a payload to the orchestrator service
 ```
 
 ## Architecture overview
-
-```mermaid
 flowchart LR
   %% =========================
   %% Herringbone Detection Engine
