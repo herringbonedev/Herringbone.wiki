@@ -64,3 +64,38 @@ MONGO_PASS=
 DB_NAME=
 AUTH_DB=
 ```
+
+Create a new rule `/detectionengine/ruleset/insert_rule`
+
+```json
+{
+  "name": "Suspicious SSH brute force",
+  "severity": 90,
+  "description": "Multiple failed SSH logins",
+  "rule": {
+    "key": "parsed.auth_result",
+    "regex": "Failed"
+  },
+  "correlate_on": ["parsed.source_ip"]
+}
+```
+
+Update an existing rule `/detectionengine/ruleset/update_rule`
+
+```json
+{
+  "_id": "6962a8f504ab73974cafd79f",
+  "name": "Suspicious SSH brute force (v2)",
+  "severity": 92,
+  "description": "Multiple failed SSH logins from same IP",
+  "rule": {
+    "key": "parsed.auth_result",
+    "regex": "Failed"
+  },
+  "correlate_on": ["parsed.source_ip"]
+}
+```
+
+Get all saved rules `/detectionengine/ruleset/get_rules`
+
+Delete a rule by object ID `/detectionengine/ruleset/delete_rule?id=<objectid>`
