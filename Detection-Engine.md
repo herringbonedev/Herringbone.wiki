@@ -197,10 +197,7 @@ The MongoDB `_id` field is removed before rules are evaluated.
 9. Optionally write to detections collection
 ```
 
-## Analysis Output Structure
-
 The detector produces an analysis document for each processed event:
-
 ```json
 {
   "detection": true,
@@ -229,8 +226,6 @@ Only the first matched rule is used as the primary rule identifier for orchestra
 Correlation values are extracted from the `correlate_on` field of matched rules and aggregated into a single list.
 
 These values are stored in the `event_state` document and forwarded to the orchestrator service.
-
-## Persistence
 
 After evaluation, the detector updates the `event_state` collection with:
 
