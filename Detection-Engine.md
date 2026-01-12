@@ -251,3 +251,44 @@ When detection is true, the detector sends a payload to the orchestrator service
   "timestamp": "2026-01-11T21:14:00Z"
 }
 ```
+
+Overview
+```
+                 +--------------------+
+                 |      MongoDB       |
+                 |--------------------|
+                 | events             |
+                 | event_state        |
+                 | rules              |
+                 | detections (opt)   |
+                 +----------+---------+
+                            ^
+                            |
+                read / write|
+                            |
+        +-------------------+--------------------+
+        |     Detector Service                  |
+        |---------------------------------------|
+        | 1. Poll event_state (parsed=true)     |
+        | 2. Load event                         |
+        | 3. Load rules from MongoDB            |
+        | 4. Call Matcher for each rule         |
+        | 5. Build analysis                     |
+        | 6. Persist result                     |
+        | 7. Notify orchestrator if detected    |
+        +-------------------+--------------------+
+                            |
+                            | HTTP POST
+                            v
+                 +--------------------+
+                 |   Matcher API      |
+                 |--------------------|
+                 | Input              |
+                 |  - Rule            |
+                 |  - Structured log  |
+                 |                    |
+                 | Output             |
+                 |  - matched         |
+                 |  - details         |
+                 +--------------------+
+```
