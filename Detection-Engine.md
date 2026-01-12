@@ -53,3 +53,19 @@ Rules operate only on parsed fields (for example `parsed.auth_user`, `parsed.sou
   },
   "correlate_on": ["parsed.source_ip"]
 }
+
+## Ruleset Service
+
+The Ruleset service is a lightweight API responsible only for creating, reading, updating, and deleting detection rules. It performs schema validation and stores rules in MongoDB but does not perform detection.
+
+Rules are later loaded directly from the database by the Detector worker.
+
+MongoDB Configuration
+```
+MONGO_HOST=
+MONGO_PORT=
+MONGO_USER=
+MONGO_PASS=
+DB_NAME=
+AUTH_DB=
+```
