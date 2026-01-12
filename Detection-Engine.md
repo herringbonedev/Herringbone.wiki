@@ -252,58 +252,73 @@ When detection is true, the detector sends a payload to the orchestrator service
 }
 ```
 
-Overview
-```
-                 +--------------------+
-                 |      MongoDB       |
-                 |--------------------|
-                 | events             |
-                 | event_state        |
-                 | rules              |
-                 | detections (opt)   |
-                 +----------+---------+
-                            ^
-                            |
-                read / write|
-                            |
-        +-------------------+--------------------+
-        |     Detector Service                  |
-        |---------------------------------------|
-        | 1. Poll event_state (parsed=true)     |
-        | 2. Load event                         |
-        | 3. Load rules from MongoDB            |
-        | 4. Call Matcher for each rule         |
-        | 5. Build analysis                     |
-        | 6. Persist result                     |
-        | 7. Notify orchestrator if detected    |
-        +-------------------+--------------------+
-                            |
-                            | HTTP POST
-                            v
-                 +--------------------+
-                 |   Matcher API      |
-                 |--------------------|
-                 | Input              |
-                 |  - Rule            |
-                 |  - Structured log  |
-                 |                    |
-                 | Output             |
-                 |  - matched         |
-                 |  - details         |
-                 +--------------------+
-```
+## Architecture overview
 
 ```mermaid
 flowchart LR
-    E[MongoDB<br/>events] --> D[Detector]
-    S[event_state] --> D
-    R[(rules)] --> D
+  %% =========================
+  %% Herringbone Detection Engine
+  %% Matches current implementation:
+  %% - Ruleset manages rules in MongoDB
+  %% - Detector loads rules directly from MongoDB
+  %% - Detector polls event_state (parsed=true, detected=false)
+  %% - Detector calls Matcher API with {rule, log_data}
+  %% - Detector writes back analysis + severity + correlate_on to event_state
+  %% - Detector notifies Orchestrator when detection=true
+  %% - Optionally writes to detections collection
+  %% =========================
 
-    D -->|HTTP| M[Matcher API]
-    M --> D
+  subgraph DB[MongoDB]
+    EV[(events)]
+    ES[(event_state)]
+    RL[(rules)]
+    DT[(detections<br/>(optional))]
+  end
 
-    A[Ruleset API] --> R
+  subgraph RS[Ruleset API]
+    RSCRUD[CRUD detection rules]
+  end
 
-    D --> S
-    D --> O[Orchestrator]
-    D --> T[(detections optional)]
+  subgraph DET[Detector Service]
+    DLOOP[Worker loop<br/>process_one()]
+    DFETCH[Fetch one event<br/>parsed=true AND detected=false]
+    DRULES[Load all rules<br/>from MongoDB]
+    DANALYZE[Analyze event<br/>rule-by-rule]
+    DWRITE[Persist result to event_state<br/>detected=true, detection, analysis,<br/>severity(max), correlate_on]
+    DNOTIFY[Notify orchestrator<br/>when detection=true]
+    DSTORE[Write summary to detections<br/>(if configured)]
+  end
+
+  subgraph MT[Matcher API]
+    MIN[Input<br/>{ rule, log_data }]
+    MOUT[Output<br/>{ matched, details }]
+  end
+
+  ORCH[Orchestrator<br/>(Incidents pipeline)]
+
+  %% Rules management path
+  RSCRUD -->|write/update/delete| RL
+  RL -->|read (direct DB load)| DRULES
+
+  %% Event processing path
+  ES -->|poll status| DFETCH
+  EV -->|load event by event_id| DFETCH
+  DFETCH --> DLOOP
+  DLOOP --> DRULES
+  DRULES --> DANALYZE
+
+  %% Matcher calls
+  DANALYZE -->|HTTP POST /detectionengine/matcher/find_match| MIN
+  MIN --> MOUT
+  MOUT --> DANALYZE
+
+  %% Persist + notify
+  DANALYZE --> DWRITE
+  DWRITE -->|update status| ES
+  DWRITE --> DNOTIFY
+  DNOTIFY -->|HTTP POST ORCHESTRATOR_URL| ORCH
+
+  %% Optional detections collection
+  DWRITE --> DSTORE
+  DSTORE --> DT
+
