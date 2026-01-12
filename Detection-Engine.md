@@ -47,6 +47,7 @@ Rules operate only on parsed fields (for example `parsed.auth_user`, `parsed.sou
   },
   "correlate_on": ["parsed.source_ip"]
 }
+```
 
 ## Ruleset Service
 
