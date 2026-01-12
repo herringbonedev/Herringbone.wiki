@@ -252,20 +252,10 @@ When detection is true, the detector sends a payload to the orchestrator service
 }
 ```
 
-## Architecture overview
-flowchart LR
-  %% =========================
-  %% Herringbone Detection Engine
-  %% Matches current implementation:
-  %% - Ruleset manages rules in MongoDB
-  %% - Detector loads rules directly from MongoDB
-  %% - Detector polls event_state (parsed=true, detected=false)
-  %% - Detector calls Matcher API with {rule, log_data}
-  %% - Detector writes back analysis + severity + correlate_on to event_state
-  %% - Detector notifies Orchestrator when detection=true
-  %% - Optionally writes to detections collection
-  %% =========================
+## Detection Engine Architecture
 
+```mermaid
+flowchart LR
   subgraph DB[MongoDB]
     EV[(events)]
     ES[(event_state)]
@@ -294,29 +284,23 @@ flowchart LR
 
   ORCH[Orchestrator<br/>(Incidents pipeline)]
 
-  %% Rules management path
   RSCRUD -->|write/update/delete| RL
   RL -->|read (direct DB load)| DRULES
 
-  %% Event processing path
   ES -->|poll status| DFETCH
   EV -->|load event by event_id| DFETCH
   DFETCH --> DLOOP
   DLOOP --> DRULES
   DRULES --> DANALYZE
 
-  %% Matcher calls
   DANALYZE -->|HTTP POST /detectionengine/matcher/find_match| MIN
   MIN --> MOUT
   MOUT --> DANALYZE
 
-  %% Persist + notify
   DANALYZE --> DWRITE
   DWRITE -->|update status| ES
   DWRITE --> DNOTIFY
   DNOTIFY -->|HTTP POST ORCHESTRATOR_URL| ORCH
 
-  %% Optional detections collection
   DWRITE --> DSTORE
   DSTORE --> DT
-
