@@ -134,41 +134,57 @@ Example response:
 
 Events are written to MongoDB and tracked with an `event_state` document that records whether parsing has completed. the **Enrichment** service runs continuously, polling for unparsed events, loading the raw log data, and evaluating it against configured parse cards. When a card matches, the service sends the card and raw log to the extractor service, stores the extracted fields as parse results, and then marks the event as parsed so it is not processed again.
 
-```
-                 +--------------------+
-                 |    MongoDB         |
-                 |--------------------|
-                 | events             |
-                 | event_state        |
-                 | parse_cards        |
-                 | parse_results      |
-                 +----------+---------+
-                            ^
-                            |
-                read / write |
-                            |
-        +-------------------+-------------------+
-        |    Enrichment (Parser) Service        |
-        |---------------------------------------|
-        | 1. Poll event_state where parsed=false|
-        | 2. Load corresponding event           |
-        | 3. Load all parse_cards                |
-        | 4. Match card selectors to event      |
-        | 5. Send matching cards to Extractor   |
-        | 6. Store parse_results                |
-        | 7. Mark event_state parsed=true       |
-        +-------------------+-------------------+
-                            |
-                            | HTTP POST
-                            v
-                 +--------------------+
-                 |   Extractor API    |
-                 |--------------------|
-                 | Input              |
-                 |  - Card definition |
-                 |  - Raw log string  |
-                 |                    |
-                 | Output             |
-                 |  - Extracted fields|
-                 +--------------------+
-```
+# Parser Architecture Diagram
+
+```mermaid
+flowchart LR
+
+subgraph DB[MongoDB]
+  EV[(events)]
+  ES[(event_state)]
+  PC[(parse_cards)]
+  PR[(parse_results)]
+end
+
+subgraph CS[Cardset API]
+  CSCRUD[CRUD parse cards]
+end
+
+subgraph ENR[Enrichment Service]
+  EPOLL[poll unparsed events]
+  ELOAD[load event]
+  ECARDS[load parse cards]
+  ESEL[check selector]
+  ECALL[call extractor]
+  EWRITE[write parse_results]
+  ESTATE[mark parsed true]
+end
+
+subgraph EXT[Extractor API]
+  XIN[input card and raw log]
+  XPARSER[regex or jsonpath parser]
+  XOUT[extracted fields]
+end
+
+CSCRUD --> PC
+
+ES --> EPOLL
+EPOLL --> ELOAD
+EV --> ELOAD
+
+ELOAD --> ECARDS
+PC --> ECARDS
+
+ECARDS --> ESEL
+ESEL --> ECALL
+
+ECALL --> XIN
+XIN --> XPARSER
+XPARSER --> XOUT
+XOUT --> ECALL
+
+ECALL --> EWRITE
+EWRITE --> PR
+
+EWRITE --> ESTATE
+ESTATE --> ES
