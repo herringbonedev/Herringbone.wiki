@@ -256,52 +256,53 @@ When detection is true, the detector sends a payload to the orchestrator service
 
 ```mermaid
 flowchart LR
-  subgraph DB[MongoDB]
-    EV[(events)]
-    ES[(event_state)]
-    RL[(rules)]
-    DT[(detections optional)]
-  end
 
-  subgraph RS[Ruleset API]
-    RSCRUD[CRUD detection rules]
-  end
+subgraph DB[MongoDB]
+  EV[(events)]
+  ES[(event_state)]
+  RL[(rules)]
+  DT[(detections optional)]
+end
 
-  subgraph DET[Detector Service]
-    DLOOP[Worker loop<br/>process_one()]
-    DFETCH[Fetch one event<br/>parsed=true AND detected=false]
-    DRULES[Load all rules<br/>from MongoDB]
-    DANALYZE[Analyze event<br/>rule by rule]
-    DWRITE[Persist result to event_state<br/>detected=true, detection, analysis,<br/>severity max, correlate_on]
-    DNOTIFY[Notify orchestrator<br/>when detection=true]
-    DSTORE[Write summary to detections<br/>if configured]
-  end
+subgraph RS[Ruleset API]
+  RSCRUD[CRUD rules]
+end
 
-  subgraph MT[Matcher API]
-    MIN[Input<br/>rule and log_data]
-    MOUT[Output<br/>matched and details]
-  end
+subgraph DET[Detector Service]
+  DLOOP[worker loop]
+  DFETCH[fetch unprocessed event]
+  DRULES[load rules]
+  DANALYZE[analyze event]
+  DWRITE[persist result]
+  DNOTIFY[notify orchestrator]
+  DSTORE[store detection]
+end
 
-  ORCH[Orchestrator<br/>Incidents pipeline]
+subgraph MT[Matcher API]
+  MIN[input rule and log]
+  MOUT[matched and details]
+end
 
-  RSCRUD -->|write update delete| RL
-  RL -->|direct DB load| DRULES
+ORCH[Orchestrator]
 
-  ES -->|poll status| DFETCH
-  EV -->|load event by event_id| DFETCH
-  DFETCH --> DLOOP
-  DLOOP --> DRULES
-  DRULES --> DANALYZE
+RSCRUD --> RL
+RL --> DRULES
 
-  DANALYZE -->|HTTP POST matcher| MIN
-  MIN --> MOUT
-  MOUT --> DANALYZE
+ES --> DFETCH
+EV --> DFETCH
 
-  DANALYZE --> DWRITE
-  DWRITE -->|update status| ES
-  DWRITE --> DNOTIFY
-  DNOTIFY -->|HTTP| ORCH
+DFETCH --> DLOOP
+DLOOP --> DRULES
+DRULES --> DANALYZE
 
-  DWRITE --> DSTORE
-  DSTORE --> DT
+DANALYZE --> MIN
+MIN --> MOUT
+MOUT --> DANALYZE
 
+DANALYZE --> DWRITE
+DWRITE --> ES
+DWRITE --> DNOTIFY
+DNOTIFY --> ORCH
+
+DWRITE --> DSTORE
+DSTORE --> DT
