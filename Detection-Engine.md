@@ -292,3 +292,18 @@ Overview
                  |  - details         |
                  +--------------------+
 ```
+
+```mermaid
+flowchart LR
+    E[MongoDB<br/>events] --> D[Detector]
+    S[event_state] --> D
+    R[(rules)] --> D
+
+    D -->|HTTP| M[Matcher API]
+    M --> D
+
+    A[Ruleset API] --> R
+
+    D --> S
+    D --> O[Orchestrator]
+    D --> T[(detections optional)]
