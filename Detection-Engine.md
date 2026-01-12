@@ -252,7 +252,7 @@ When detection is true, the detector sends a payload to the orchestrator service
 }
 ```
 
-## Detection Engine Architecture
+# Detection Engine Architecture
 
 ```mermaid
 flowchart LR
