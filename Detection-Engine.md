@@ -1,308 +1,150 @@
-# Detection Engine
+# Incidents
 
-Herringbone’s Detection Engine evaluates parsed events against declarative detection rules to identify security-relevant behavior in a deterministic and explainable way.
+The Incidents unit is responsible for grouping related detections into long-lived investigation records. It provides correlation, state tracking, and lifecycle management for security events produced by the Detection Engine.
 
-It separates rule storage, rule evaluation, and matching logic into independent components so detection remains:
-
-- deterministic
-- stateless at evaluation time  
-- horizontally scalable  
-- explainable
-- safe to operate continuously  
+An incident represents a security situation that may span multiple events, detections, and time windows, allowing analysts to reason about activity over time rather than isolated alerts.
 
 The unit is composed of three parts:
 
-- **Ruleset** – CRUD API for detection rules  
-- **Matcher** – stateless rule evaluator  
-- **Detector** – worker that orchestrates detection at scale  
+- **Correlator** – decides whether a detection should create a new incident or attach to an existing one  
+- **Orchestrator** – coordinates incident creation and updates based on detection payloads  
+- **IncidentSet** – CRUD API for incident records  
 
-## Rules
+## Incident Model
 
-A Detection Rule defines what constitutes suspicious or malicious behavior over structured event data.
+An incident record contains:
 
-Rules operate only on parsed fields (for example `parsed.auth_user`, `parsed.source_ip`) and never on raw logs directly. This ensures detection logic remains consistent regardless of log source format.
+- rule identifier
+- correlation identity (optional structured object)
+- severity
+- status (`open`, `investigating`, `closed`)
+- list of related event IDs
+- timestamps and state metadata
 
-## Anatomy of a Rule
+Incidents are stored in MongoDB and updated incrementally as new detections arrive.
 
-| Field | Type | Purpose | Example |
-|-------|------|---------|---------|
-| `_id` | string | Unique rule identifier (MongoDB) | `6962a8f504ab73974cafd79f` |
-| `name` | string | Human-readable name | `Suspicious sudo command` |
-| `severity` | number | Risk score (0–100) | `85` |
-| `description` | string | Description of the behavior | `Sudo used for dangerous command` |
-| `rule.key` | string | Parsed field to evaluate | `parsed.command` |
-| `rule.regex` | string | Pattern to match | `(?i)\b(curl|wget|nc)\b` |
-| `correlate_on` | array | Optional fields used for incident correlation | `["parsed.source_ip"]` |
+## Correlation
 
-## Ruleset Service
+When a detection occurs, the correlator evaluates whether it belongs to an existing incident.
 
-The Ruleset service is a lightweight API responsible only for creating, reading, updating, and deleting detection rules. It performs schema validation and stores rules in MongoDB but does not perform detection.
+Two correlation strategies are supported:
 
-Rules are later loaded directly from the database by the Detector worker.
+### Rule-only correlation
 
-MongoDB Configuration
-```
-MONGO_HOST=
-MONGO_PORT=
-MONGO_USER=
-MONGO_PASS=
-DB_NAME=
-AUTH_DB=
-```
+Incidents are grouped by:
 
-Create a new rule `/detectionengine/ruleset/insert_rule`
+- rule identifier
+- time window
+- active status
 
-```json
-{
-  "name": "Suspicious SSH brute force",
-  "severity": 90,
-  "description": "Multiple failed SSH logins",
-  "rule": {
-    "key": "parsed.auth_result",
-    "regex": "Failed"
-  },
-  "correlate_on": ["parsed.source_ip"]
-}
-```
+This is used when no `correlate_on` fields are defined in the rule.
 
-Update an existing rule `/detectionengine/ruleset/update_rule`
+### Field-based correlation
 
-```json
-{
-  "_id": "6962a8f504ab73974cafd79f",
-  "name": "Suspicious SSH brute force (v2)",
-  "severity": 92,
-  "description": "Multiple failed SSH logins from same IP",
-  "rule": {
-    "key": "parsed.auth_result",
-    "regex": "Failed"
-  },
-  "correlate_on": ["parsed.source_ip"]
-}
-```
+Incidents are grouped by:
 
-Get all saved rules `/detectionengine/ruleset/get_rules`
+- rule identifier
+- one or more extracted fields from the event (for example `parsed.source_ip`, `parsed.auth_user`)
+- time window
+- active status
 
-Delete a rule by object ID `/detectionengine/ruleset/delete_rule?id=<objectid>`
+The correlation fields are extracted from the event document using JSON path traversal and stored as a structured `correlation_identity` object inside the incident.
 
-# Matcher
+Only incidents with status `open` or `investigating` inside the correlation window are considered candidates.
 
-The Matcher microservice evaluates one detection rule against one structured log document and returns a deterministic match decision.
+## Incident Lifecycle
 
-It does not:
+1. Detector emits a detection payload  
+2. Orchestrator receives the detection  
+3. Orchestrator calls the correlator service  
+4. Correlator returns one of:
+   - `create` – create a new incident  
+   - `attach` – attach to an existing incident  
+5. Orchestrator calls the IncidentSet API  
+6. Incident record is created or updated  
+7. Incident state and metadata are persisted  
 
-- access MongoDB
-- manage state
-- perform correlation
-- emit incidents
+## IncidentSet Service
 
-It is a pure evaluation service.
+The IncidentSet service provides the persistence layer for incidents.
 
-## Matcher API
+It supports:
 
-`POST /detectionengine/matcher/find_match`
+- creating incidents
+- attaching events to incidents
+- updating incident status
+- querying incidents
+- listing incidents
 
-**Request**
+It does not perform correlation logic and does not evaluate detection rules.
 
-```json
-{
-  "rule": {
-    "key": "parsed.auth_result",
-    "regex": "Failed"
-  },
-  "log_data": {
-    "parsed": {
-      "auth_result": "Failed",
-      "source_ip": "203.0.113.45"
-    }
-  }
-}
-```
-
-**Response**
-
-```json
-{
-  "matched": true,
-  "details": "regex matched parsed.auth_result",
-  "rule": {
-    "key": "parsed.auth_result",
-    "regex": "Failed"
-  },
-  "log_data": {
-    "parsed": {
-      "auth_result": "Failed",
-      "source_ip": "203.0.113.45"
-    }
-  }
-}
-```
-# Detector
-
-The Detector service orchestrates detection at scale. It runs as a continuous worker process and evaluates parsed events against all configured detection rules.
-
-It is responsible for coordinating rule evaluation, persisting detection results, extracting correlation fields, and notifying the incident orchestration pipeline.
-
-**Responsibilities**
-
-The detector performs the following actions:
-
-- polls MongoDB for unprocessed parsed events
-- loads all detection rules from the rules collection
-- evaluates each rule using the Matcher API
-- aggregates results into a structured analysis document
-- extracts correlation fields from matched rules
-- persists detection results to `event_state`
-- optionally writes to the `detections` collection
-- notifies the orchestrator service when a detection occurs
-
-**Processing Model**
-- Single-event processing (one event at a time)
-- Continuous polling worker
-- Stateless between events
-- Short sleep backoff when idle or on error
-
-**Event Selection Criteria**
-
-Events are selected from the `event_state` collection where:
-
-```json
-{
-  "parsed": true,
-  "detected": false
-}
-```
-
-The corresponding event document is then loaded from the `events` collection.
-
-All detection rules are loaded directly from MongoDB on each processing cycle from the configured rules collection.
-
-The MongoDB `_id` field is removed before rules are evaluated.
-
-**Detector Workflow**
+## MongoDB Collections
 
 ```
-1. Poll event_state where:
-       parsed = true
-       detected = false
-2. Load corresponding event document
-3. Load all detection rules from MongoDB
-4. For each rule:
-       call Matcher service
-5. Build analysis result
-6. Extract correlate_on fields from matched rules
-7. Update event_state with detection outcome
-8. If detection=true:
-       notify orchestrator
-9. Optionally write to detections collection
+incidents
+incident_events
 ```
 
-The detector produces an analysis document for each processed event:
-```json
-{
-  "detection": true,
-  "details": [
-    {
-      "rule_name": "Suspicious SSH brute force",
-      "severity": 90,
-      "description": "Multiple failed SSH logins",
-      "matched": true,
-      "matcher_details": "...",
-      "matcher_rule": { },
-      "correlate_on": ["parsed.source_ip"]
-    }
-  ]
-}
-```
+## Data Flow Summary
 
-Detection is set to `true` if any rule matches.
+1. Detector emits detection payload  
+2. Orchestrator receives payload  
+3. Correlator evaluates correlation rules  
+4. IncidentSet API creates or updates incident  
+5. MongoDB persists incident state and event linkage  
 
-Only the first matched rule is used as the primary rule identifier for orchestration.
+## Operational Characteristics
 
-### Correlation Handling
+- deterministic correlation logic
+- time-window based grouping
+- horizontally scalable services
+- stateless correlator
+- durable incident storage
+- supports high detection throughput
+- safe to operate continuously
 
-Correlation values are extracted from the `correlate_on` field of matched rules and aggregated into a single list.
+## Summary
 
-These values are stored in the `event_state` document and forwarded to the orchestrator service.
+The Incidents unit transforms low-level detections into structured investigations.
 
-After evaluation, the detector updates the `event_state` collection with:
+By correlating related activity and maintaining lifecycle state, it enables security teams to track attacks over time, prioritize response, and manage security operations in a consistent and explainable way.
 
-- detection outcome
-- full analysis document
-- extracted correlation values
-- maximum severity of matched rules
-- last processing stage
-- last update timestamp
+It is the bridge between detection and response in the Herringbone platform.
 
-If configured, the detector also writes a summary document to the `detections` collection.
-
-### Orchestrator Notification
-
-When detection is true, the detector sends a payload to the orchestrator service:
-
-```json
-{
-  "detection_id": "<event_id>",
-  "rule_id": "<rule name or id>",
-  "event_ids": ["<event_id>"],
-  "severity": 92,
-  "correlate_on": ["parsed.source_ip"],
-  "priority": "high",
-  "timestamp": "2026-01-11T21:14:00Z"
-}
-```
-
-# Detection Engine Architecture
+# Incidents Architecture Diagram
 
 ```mermaid
 flowchart LR
 
+subgraph DET[Detector]
+  DOUT[detection payload]
+end
+
+subgraph ORCH[Orchestrator]
+  OPROC[process detection]
+end
+
+subgraph CORR[Correlator]
+  CDECIDE[decide attach or create]
+end
+
+subgraph API[IncidentSet API]
+  ICREATE[create incident]
+  IUPDATE[update incident]
+end
+
 subgraph DB[MongoDB]
-  EV[(events)]
-  ES[(event_state)]
-  RL[(rules)]
-  DT[(detections optional)]
+  INC[(incidents)]
+  IE[(incident_events)]
 end
 
-subgraph RS[Ruleset API]
-  RSCRUD[CRUD rules]
-end
+DOUT --> OPROC
+OPROC --> CDECIDE
 
-subgraph DET[Detector Service]
-  DLOOP[worker loop]
-  DFETCH[fetch unprocessed event]
-  DRULES[load rules]
-  DANALYZE[analyze event]
-  DWRITE[persist result]
-  DNOTIFY[notify orchestrator]
-  DSTORE[store detection]
-end
+CDECIDE --> ICREATE
+CDECIDE --> IUPDATE
 
-subgraph MT[Matcher API]
-  MIN[input rule and log]
-  MOUT[matched and details]
-end
-
-ORCH[Orchestrator]
-
-RSCRUD --> RL
-RL --> DRULES
-
-ES --> DFETCH
-EV --> DFETCH
-
-DFETCH --> DLOOP
-DLOOP --> DRULES
-DRULES --> DANALYZE
-
-DANALYZE --> MIN
-MIN --> MOUT
-MOUT --> DANALYZE
-
-DANALYZE --> DWRITE
-DWRITE --> ES
-DWRITE --> DNOTIFY
-DNOTIFY --> ORCH
-
-DWRITE --> DSTORE
-DSTORE --> DT
+ICREATE --> INC
+IUPDATE --> INC
+IUPDATE --> IE
+```
