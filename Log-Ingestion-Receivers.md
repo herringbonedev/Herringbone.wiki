@@ -50,3 +50,41 @@ Some example cases for using a remote receiver:
 - Running the Herringbone stack in Kubernetes but don't want to be locked into advanced CNI configurations to preserve source address.
 - Guard remote receiver with database connection
 - Setting up an edge network of receivers
+
+# Log Ingestion Architecture Diagram
+
+```mermaid
+flowchart LR
+
+subgraph SRC[Log Sources]
+  APP[applications]
+  HOST[servers]
+  NET[network devices]
+end
+
+subgraph REC[Receiver Service]
+  MODE[modes http udp tcp]
+  STORE[store raw log]
+  FWD[forward message]
+end
+
+subgraph REM[Remote Receiver]
+  RAPI[remote http endpoint]
+  RSTORE[store raw log]
+end
+
+subgraph DB[MongoDB]
+  LOGS[(logs collection)]
+end
+
+APP --> REC
+HOST --> REC
+NET --> REC
+
+MODE --> STORE
+STORE --> LOGS
+
+REC -->|optional forward| FWD
+FWD --> RAPI
+RAPI --> RSTORE
+RSTORE --> LOGS
