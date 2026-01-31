@@ -117,10 +117,10 @@ hbctl expects to find compose files like:
 - `compose.herringbone.auth.yml`
 - `compose.*.yml` for other elements
 
-So change into the Herringbone repo before starting anything:
+So change into the Herringbone repos docker directory before starting anything:
 
 ```bash
-cd ~/src/herringbone/herringbone
+cd ~/src/herringbone/herringbone/docker
 ```
 
 ---
