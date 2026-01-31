@@ -19,8 +19,6 @@ If you are new here, start with the **Quickstart**.
   Complete reference for the Herringbone control CLI: commands, flags, and workflows.  
   → `HBCTL_USAGE.md`
 
----
-
 ## Core Concepts
 
 Before diving into individual services, it helps to understand the platform model:
@@ -39,8 +37,6 @@ Before diving into individual services, it helps to understand the platform mode
   - Orchestrates Docker Compose on your behalf
 
 hbctl enforces this model consistently across the platform.
-
----
 
 ## Platform Areas
 
@@ -66,8 +62,6 @@ High‑level areas of the Herringbone platform:
 
 Each area maps cleanly to one or more units and elements.
 
----
-
 ## Local Development
 
 For local work, Herringbone is run with:
@@ -80,8 +74,6 @@ Important rules:
 - Run `hbctl` **from the Herringbone repo root**
 - Do not manually invoke `docker-compose`
 - Use `hbctl login` to manage credentials
-
----
 
 ## Common Workflows
 
@@ -113,22 +105,6 @@ Typical developer workflows:
   hbctl start --all
   ```
 
----
-
-## Documentation Structure
-
-Suggested wiki layout:
-
-- Home (this page)
-- Quickstart
-- hbctl Usage
-- Architecture Overview
-- Unit & Element Reference
-- Local Development Notes
-- Production / Deployment Notes
-
----
-
 ## Philosophy
 
 Herringbone is intentionally:
@@ -136,9 +112,3 @@ Herringbone is intentionally:
 - Explicit
 - Operator‑controlled
 - Built to scale from local development to production
-
-This wiki documents **how things actually work**, not aspirational features.
-
----
-
-If something here is unclear or inaccurate, update the wiki — it is part of the product.
