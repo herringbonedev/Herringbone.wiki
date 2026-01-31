@@ -306,5 +306,3 @@ DNOTIFY --> ORCH
 
 DWRITE --> DSTORE
 DSTORE --> DT
-
-please keep it the same level of technical/information/format
