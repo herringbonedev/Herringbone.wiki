@@ -13,7 +13,7 @@ If you are new here, start with the **Quickstart**.
 
 - **Quickstart (Local Development)**  
   Get a full Herringbone stack running locally using `hbctl` and Docker Compose.  
-  → `HERRINGBONE_QUICKSTART.md`
+  → [Quick Start](https://github.com/herringbonedev/Herringbone/wiki/Quick-Start)
 
 - **hbctl Usage Guide**  
   Complete reference for the Herringbone control CLI: commands, flags, and workflows.  
