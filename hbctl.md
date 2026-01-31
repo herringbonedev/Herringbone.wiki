@@ -22,7 +22,7 @@ Common flow:
 
 ## Where to run hbctl
 
-hbctl is built from the **hbctl** repo, but it is intended to be executed from the **Herringbone repository root** so it can locate the `compose.*.yml` files. fileciteturn2file5L112-L124
+hbctl is built from the **hbctl** repo, but it is intended to be executed from the **Herringbone repository root** so it can locate the `compose.*.yml` files.
 
 ---
 
