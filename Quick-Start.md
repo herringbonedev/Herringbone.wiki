@@ -1,29 +1,24 @@
-# Herringbone Quickstart
+# Herringbone Quickstart (Local, hbctl)
 
-This guide gets a local Herringbone stack running using **hbctl**, the official control CLI for the platform.
+This guide gets a local Herringbone stack running using **hbctl**.
 
-**hbctl is a standalone repository** and acts as the control plane for a separate Herringbone project checkout.
-
-You do not manually run docker-compose.
+**Important:** `hbctl` lives in the **hbctl repo**, and it is meant to be executed from the **Herringbone repo root**
+(where the `compose.*.yml` files live). hbctl shells out to Docker Compose using those files.
 
 ---
 
 ## Prerequisites
 
-You need the following installed locally:
-
-- Docker (Docker Compose v2 required)
+- Docker (Docker Compose v2)
 - Go 1.21+
 - Git
 - Linux or macOS (WSL2 works on Windows)
 
 ---
 
-## Repository Layout (Important)
+## 1) Clone the Repositories
 
-hbctl expects the Herringbone project to exist **on disk**, but **not inside the hbctl repo**.
-
-Recommended layout:
+Recommended layout (side-by-side):
 
 ```text
 ~/src/herringbone/
@@ -31,9 +26,7 @@ Recommended layout:
   herringbone/
 ```
 
----
-
-## 1) Clone Repositories
+Clone:
 
 ```bash
 mkdir -p ~/src/herringbone
@@ -66,136 +59,229 @@ hbctl version
 
 ---
 
-## 3) Set the Active Project
+## 3) Configure Secrets (Required)
 
-hbctl operates against a **project**, which corresponds to a Herringbone checkout.
+hbctl stores encrypted secrets at:
 
-From inside the Herringbone repo:
-
-```bash
-cd ~/src/herringbone/herringbone
-hbctl project set .
+```text
+~/.hbctl/secrets.enc
 ```
 
-Verify:
+You populate that encrypted store using `hbctl login <backend>`.
+
+### 3.1 MongoDB credentials
+
+For local Docker Compose, the Mongo service is typically reachable from containers by service name,
+so **use `mongodb` as the host** unless your compose files define a different service name.
 
 ```bash
-hbctl project status
+hbctl login mongodb --user herringbone --password 'change-me' --host mongodb
+```
+
+Optional flags (if you need them):
+
+- `--port 27017`
+- `--database herringbone`
+- `--auth-source admin`
+- `--replica-set <name>`
+
+### 3.2 JWT secret phrase
+
+This is used by auth token minting/bootstrap logic.
+
+```bash
+hbctl login jwtsecret --secret 'your-jwt-secret-phrase'
+```
+
+### 3.3 Service keypair (recommended: generate)
+
+hbctl supports generating and saving an RSA service keypair:
+
+```bash
+hbctl login servicekey --generate
+```
+
+(Optional) choose key size:
+
+```bash
+hbctl login servicekey --generate --bits 4096
 ```
 
 ---
 
-## 4) Inspect Units and Elements
+## 4) Run hbctl from the Herringbone repo root
 
-List available units:
+hbctl expects to find compose files like:
+
+- `compose.mongo.yml`
+- `compose.herringbone.auth.yml`
+- `compose.*.yml` for other elements
+
+So change into the Herringbone repo before starting anything:
+
+```bash
+cd ~/src/herringbone/herringbone
+```
+
+---
+
+## 5) Discover Units and Elements
+
+List units (subsystems):
 
 ```bash
 hbctl units
 ```
 
-List elements for a unit:
+List elements (services):
 
 ```bash
-hbctl elements detectionengine
+hbctl elements
+```
+
+Useful filters:
+
+```bash
+hbctl elements --filter parser
+hbctl elements --names
+hbctl elements --wide
+hbctl elements --json
 ```
 
 ---
 
-## 5) Start Services
+## 6) Start the Stack
 
-### Start the Entire Platform
+### Start everything
 
 ```bash
 hbctl start --all
 ```
 
-### Start a Single Unit
+What this does (high level):
+
+- Decrypts your `~/.hbctl/secrets.enc`
+- Ensures MongoDB is running and bootstraps the app user if needed
+- Starts `herringbone-auth`
+- If token bootstrap is enabled, generates runtime secrets and service tokens into:
+  - `./secrets/runtime/`
+- Starts the remaining elements
+
+### Start a single unit
 
 ```bash
-hbctl start --unit detectionengine
+hbctl start --unit detection
 ```
 
-### Start a Single Element
+(Units must match what `hbctl units` prints.)
+
+### Start a single element
 
 ```bash
 hbctl start --element herringbone-auth
 ```
 
+Receiver note (required flag):
+
+```bash
+hbctl start --element logingestion-receiver --type UDP
+```
+
+### Skip token creation/bootstrap (advanced)
+
+If you want hbctl to **not** generate admin/service tokens:
+
+```bash
+hbctl start --all --no-token-create
+```
+
 ---
 
-## 6) Check Status
+## 7) Check Status
 
 ```bash
 hbctl status
 ```
 
----
-
-## 7) View Logs
+Scope status to a unit:
 
 ```bash
-hbctl logs --element herringbone-auth
+hbctl status --unit parser
 ```
 
-or
+JSON output:
 
 ```bash
-hbctl logs --unit detectionengine
-```
-
----
-
-## 8) Stop or Restart Services
-
-Stop everything:
-
-```bash
-hbctl stop --all
-```
-
-Restart a single element:
-
-```bash
-hbctl restart --element herringbone-auth
+hbctl status --json
 ```
 
 ---
 
-## Project Model (Core Concept)
+## 8) View Logs
 
-Herringbone is organized using a strict **Unit / Element** model.
+Logs supports:
+- `--unit <name>`
+- `--follow`
+- `--tail <N>`
+- and optional element names as positional args
 
-- **Unit**  
-  A logical capability group (auth, detectionengine, logs, incidents, etc.)
+Examples:
 
-- **Element**  
-  A deployable service within a unit (API, worker, watcher, ruleset, etc.)
+Follow logs for a unit:
 
-hbctl enforces this model and should always be used instead of raw Docker commands.
+```bash
+hbctl logs --unit parser --follow
+```
+
+Tail logs for a specific element (positional):
+
+```bash
+hbctl logs herringbone-auth --tail 200
+```
+
+---
+
+## 9) Stop / Restart
+
+Stop the full stack:
+
+```bash
+hbctl stop
+```
+
+Stop one element:
+
+```bash
+hbctl stop --element herringbone-search
+```
+
+Restart one element:
+
+```bash
+hbctl restart --element parser-extractor
+```
 
 ---
 
 ## Troubleshooting
 
-### No Units or Elements Found
-Ensure:
-- The project is set correctly
-- You are pointing at the correct Herringbone checkout
-- Compose files exist and are named correctly
+### “failed to load MongoDB secret / JWT secret / service keys”
+You haven’t run the corresponding `hbctl login ...` command yet, or you entered the wrong encryption passphrase.
 
-### Containers Start but APIs Fail
-Check:
-- MongoDB connectivity
-- Auth service availability
-- Service-to-service token configuration
+### “error: --type required for receiver”
+Start the receiver with a type:
+
+```bash
+hbctl start --element logingestion-receiver --type UDP
+```
+
+### Mongo is up but services can’t connect
+Double-check the Mongo host you stored via:
+
+```bash
+hbctl login mongodb ...
+```
+
+For Compose networking, it usually needs to be `mongodb` (service name), not `localhost`.
 
 ---
-
-## Next Steps
-
-- Configure ingestion sources
-- Add detection rules and fingerprints
-- Explore enrichment and classification
-- Prepare for Kubernetes or GitOps deployment
-
-hbctl is designed to scale from local development to production-grade orchestration.
