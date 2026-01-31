@@ -311,7 +311,6 @@ hbctl restart --element parser-extractor
 hbctl ships with a built-in catalog used by `hbctl help`, `hbctl units`, and `hbctl elements`.
 
 ### Units
-- `database`
 - `receiver`
 - `logs`
 - `search`
@@ -385,4 +384,4 @@ hbctl start --element logingestion-receiver --type UDP
 ```
 
 ### Secrets not found / decrypt errors
-If you see failures like “failed to load MongoDB secret / JWT secret / service keys”, you likely have not run the corresponding `hbctl login ...` command yet or entered the wrong encryption passphrase. fileciteturn2file0L106-L108
+If you see failures like “failed to load MongoDB secret / JWT secret / service keys”, you likely have not run the corresponding `hbctl login ...` command yet or entered the wrong encryption passphrase.
