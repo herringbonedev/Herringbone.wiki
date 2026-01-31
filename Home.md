@@ -17,7 +17,7 @@ If you are new here, start with the **Quickstart**.
 
 - **hbctl Usage Guide**  
   Complete reference for the Herringbone control CLI: commands, flags, and workflows.  
-  → `HBCTL_USAGE.md`
+  → [hbctl Usage Guide](https://github.com/herringbonedev/Herringbone/wiki/hbctl)
 
 ## Core Concepts
 
