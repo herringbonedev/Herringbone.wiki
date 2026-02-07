@@ -7,8 +7,6 @@ This wiki documents **how the platform is operated**, **how components fit toget
 
 If you are new here, start with the **Quickstart**.
 
----
-
 ## Getting Started
 
 - **Quickstart (Local Development)**  
