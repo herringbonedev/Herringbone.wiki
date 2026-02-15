@@ -142,7 +142,7 @@ These include:
 -   service_jwt_private_key
 -   service_jwt_public_key
 -   bootstrap_token
--   <service>_service_token
+-   elementname_service_token
 
 These files are mounted read-only into containers.
 
