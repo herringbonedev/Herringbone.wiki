@@ -2,18 +2,21 @@
 
 This guide gets a local Herringbone stack running using **hbctl**.
 
-All repositories now use proper GitHub Releases and tags.\
-The current release is:
+All repositories use proper GitHub Releases and tags. The current
+release is:
 
 alpha-0.1.0
 
-Make sure the Herringbone repository and hbctl binary are on the same
-release version.
+Make sure the Herringbone release and the hbctl binary are on the same
+version.
 
 Download hbctl from: https://github.com/herringbonedev/hbctl/releases
 
-Important: hbctl must be executed from inside the Herringbone repository
-(the one that contains the compose files).
+Download Herringbone from:
+https://github.com/herringbonedev/Herringbone/releases
+
+hbctl must be executed from inside the extracted Herringbone directory
+(the one that contains the docker compose files).
 
 ## Prerequisites
 
@@ -46,44 +49,41 @@ hbctl version
 
 The version should match alpha-0.1.0.
 
-## 2) Clone the Herringbone Repository
+## 2) Download Herringbone
 
-Recommended layout:
+Go to:
 
-    ~/src/herringbone/
-      herringbone/
+https://github.com/herringbonedev/Herringbone/releases
 
-Clone and check out the matching release tag:
+Download the alpha-0.1.0 archive for your platform.
+
+Extract it into a directory of your choice:
 
 ``` bash
 mkdir -p ~/src/herringbone
 cd ~/src/herringbone
 
-git clone https://github.com/herringbonedev/herringbone.git
-cd herringbone
-git checkout alpha-0.1.0
+tar -xzf Herringbone-alpha-0.1.0.tar.gz
+cd Herringbone-alpha-0.1.0
 ```
 
-Verify:
+You should now see a `docker/` directory inside this folder.
 
-``` bash
-git describe --tags
-```
+All hbctl commands must be run from inside the Herringbone directory.
 
 ## 3) Configure Secrets (Required)
 
 hbctl stores encrypted secrets at:
 
-    ~/.hbctl/secrets.enc
+\~/.hbctl/secrets.enc
 
 Populate the encrypted store using hbctl login.
 
 ### 3.1 MongoDB credentials
 
 For local Docker Compose, Mongo is reachable by service name from
-containers.\
-Use `mongodb` as the host unless your compose files define something
-else.
+containers. Use `mongodb` as the host unless your compose files define
+something else.
 
 ``` bash
 hbctl login mongodb   --user herringbone   --password 'change-me'   --host mongodb
@@ -119,10 +119,10 @@ hbctl login servicekey --generate --bits 4096
 ## 4) Change Into the Docker Directory
 
 hbctl shells out to Docker Compose using the compose files inside the
-Herringbone repo.
+Herringbone release.
 
 ``` bash
-cd ~/src/herringbone/herringbone/docker
+cd docker
 ```
 
 You should see files like:
@@ -166,16 +166,13 @@ hbctl start --all
 
 High level behavior:
 
--   Decrypts \~/.hbctl/secrets.enc\
--   Ensures MongoDB is running\
--   Bootstraps the Mongo application user if needed\
--   Starts herringbone-auth\
+-   Decrypts \~/.hbctl/secrets.enc
+-   Ensures MongoDB is running
+-   Bootstraps the Mongo application user if needed
+-   Starts herringbone-auth
 -   Generates runtime tokens into:
 
-```{=html}
-<!-- -->
-```
-    ./secrets/runtime/
+./secrets/runtime/
 
 -   Starts the remaining elements
 
@@ -257,9 +254,9 @@ hbctl restart --element parser-extractor
 
 ## Troubleshooting
 
-failed to load MongoDB secret / JWT secret / service keys\
-You have not run the corresponding hbctl login command, or you entered
-the wrong encryption passphrase.
+failed to load MongoDB secret / JWT secret / service keys You have not
+run the corresponding hbctl login command, or you entered the wrong
+encryption passphrase.
 
 error: --type required for receiver
 
