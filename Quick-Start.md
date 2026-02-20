@@ -60,14 +60,12 @@ Download the alpha-0.1.0 archive for your platform.
 Extract it into a directory of your choice:
 
 ``` bash
-mkdir -p ~/src/herringbone
-cd ~/src/herringbone
+mkdir -p ~/herringbone
+cd ~/herringbone
 
 tar -xzf Herringbone-alpha-0.1.0.tar.gz
 cd Herringbone-alpha-0.1.0
 ```
-
-You should now see a `docker/` directory inside this folder.
 
 All hbctl commands must be run from inside the Herringbone directory.
 
@@ -116,14 +114,7 @@ Optional:
 hbctl login servicekey --generate --bits 4096
 ```
 
-## 4) Change Into the Docker Directory
-
-hbctl shells out to Docker Compose using the compose files inside the
-Herringbone release.
-
-``` bash
-cd docker
-```
+## 4) Ensure you are in the right directory
 
 You should see files like:
 
