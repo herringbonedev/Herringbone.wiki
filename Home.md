@@ -2,7 +2,7 @@
 
 Welcome to the **Herringbone** documentation wiki.
 
-Herringbone is a modular, unit/element–based security analytics platform designed to ingest, normalize, analyze, and act on high‑volume log data.  
+Herringbone is a modular, unit/element based security analytics platform designed to ingest, normalize, analyze, and act on high‑volume log data.  
 This wiki documents **how the platform is operated**, **how components fit together**, and **how to work on it locally**.
 
 If you are new here, start with the **Quickstart**.
