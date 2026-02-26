@@ -3,9 +3,9 @@
 This guide gets a local Herringbone stack running using **hbctl**.
 
 All repositories use proper GitHub Releases and tags. The current
-release is:
+platform release is: alpha-0.2.1
 
-alpha-0.2.0
+The hbctl version that works with this latest release is: alpha-0.2.0
 
 Make sure the Herringbone release and the hbctl binary are on the same
 version.
@@ -32,7 +32,7 @@ Go to:
 
 https://github.com/herringbonedev/hbctl/releases
 
-Download the binary for your platform from the alpha-0.2.0 release.
+Download the hbctl binary.
 
 Example for Linux:
 
@@ -47,7 +47,7 @@ Verify:
 hbctl version
 ```
 
-The version should match alpha-0.1.0.
+The version should match alpha-0.2.0.
 
 ## 2) Download Herringbone
 
@@ -55,7 +55,7 @@ Go to:
 
 https://github.com/herringbonedev/Herringbone/releases
 
-Download the alpha-0.1.0 archive for your platform.
+Download the alpha-0.2.1 archive for your platform.
 
 Extract it into a directory of your choice:
 
@@ -63,8 +63,7 @@ Extract it into a directory of your choice:
 mkdir -p ~/herringbone
 cd ~/herringbone
 
-tar -xzf Herringbone-alpha-0.1.0.tar.gz
-cd Herringbone-alpha-0.1.0
+tar -xzf Herringbone-alpha-0.2.1.tar.gz
 ```
 
 All hbctl commands must be run from inside the Herringbone directory.
