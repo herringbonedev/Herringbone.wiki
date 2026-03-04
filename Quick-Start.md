@@ -3,7 +3,7 @@
 This guide gets a local Herringbone stack running using **hbctl**.
 
 All repositories use proper GitHub Releases and tags. The current
-platform release is: alpha-0.2.1
+platform release is: alpha-0.2.3
 
 The hbctl version that works with this latest release is: alpha-0.2.0
 
@@ -55,7 +55,7 @@ Go to:
 
 https://github.com/herringbonedev/Herringbone/releases
 
-Download the alpha-0.2.1 archive for your platform.
+Download the alpha-0.2.3 archive for your platform.
 
 Extract it into a directory of your choice:
 
@@ -63,7 +63,7 @@ Extract it into a directory of your choice:
 mkdir -p ~/herringbone
 cd ~/herringbone
 
-tar -xzf Herringbone-alpha-0.2.1.tar.gz
+tar -xzf Herringbone-alpha-0.2.3.tar.gz
 ```
 
 All hbctl commands must be run from inside the Herringbone directory.
