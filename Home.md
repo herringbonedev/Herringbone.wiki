@@ -17,6 +17,13 @@ If you are new here, start with the **Quickstart**.
   Complete reference for the Herringbone control CLI: commands, flags, and workflows.  
   → [hbctl Usage Guide](https://github.com/herringbonedev/Herringbone/wiki/hbctl)
 
+## Version Compatibility Chart
+
+| hbctl Version | Compatible Herringbone Versions |
+|---|---|
+| alpha-0.1.0 | alpha-0.1.0 |
+| alpha-0.2.0 | alpha-0.2.0 → alpha-0.2.3 | 
+
 ## Core Concepts
 
 Before diving into individual services, it helps to understand the platform model:
