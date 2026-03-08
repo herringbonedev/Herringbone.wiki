@@ -22,7 +22,7 @@ If you are new here, start with the **Quickstart**.
 | hbctl Version | Compatible Herringbone Versions |
 |---|---|
 | alpha-0.1.0 | alpha-0.1.0 |
-| alpha-0.2.0 | alpha-0.2.0 → alpha-0.2.3 | 
+| alpha-0.2.0 | alpha-0.2.0 → alpha-0.2.4 | 
 
 ## Core Concepts
 
