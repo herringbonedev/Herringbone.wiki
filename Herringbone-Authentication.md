@@ -64,7 +64,7 @@ in the system.
 To create the initial admin user:
 
 ``` bash
-curl -X POST http://localhost:7001/herringbone/auth/register -H "Content-Type: application/json" -H "x-bootstrap-token: $(tr -d '\n' < secrets/runtime/bootstrap_token)" -d '{"email":"admin@herringbone.dev","password":"test1234"}'
+curl -X POST http://localhost:8080/herringbone/auth/register -H "Content-Type: application/json" -H "x-bootstrap-token: $(tr -d '\n' < secrets/runtime/bootstrap_token)" -d '{"email":"admin@herringbone.dev","password":"test1234"}'
 ```
 
 Rules:
