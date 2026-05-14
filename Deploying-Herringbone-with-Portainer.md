@@ -1,5 +1,3 @@
-# Deploying Herringbone with Portainer
-
 This guide explains how to deploy Herringbone with Portainer while still using `hbctl` for the Herringbone-specific setup work such as generating secrets and service tokens.
 
 ## Overview
