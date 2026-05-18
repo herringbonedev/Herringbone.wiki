@@ -24,7 +24,7 @@ If you are new here, start with the **Quickstart**.
 | alpha-0.1.0 | alpha-0.1.0 |
 | alpha-0.2.0 | alpha-0.2.0 → alpha-0.2.4 | 
 | alpha-0.4.0 | alpha-0.4.2 |
-| alpha-0.4.2 | alpha-0.4.3 |
+| alpha-0.4.2 | alpha-0.4.3 → alpha-0.5.0|
 
 ## Core Concepts
 
