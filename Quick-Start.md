@@ -1,6 +1,6 @@
 # Herringbone Quickstart (docker-compose, hbctl)
 
-This guide will help you get up and running with Herringbone from start up to full detection within minutes! (If followed properly). This guide purposely ignores the nitty gritty details of each part of the platform purposefully to get you up and running as fast as possible. Hence the name "_**Quick**_start". You can find all the in-depth details your heart desires in the element drill down categories within the wiki.
+This guide hopefully will help you get up and running with Herringbone from start up to full detection within minutes! This guide purposely ignores the nitty gritty details of each part of the platform purposefully to get you up and running as fast as possible. Hence the name "_**Quick**_start". You can find all the in-depth details your heart desires in the element drill down categories within the wiki.
 
 Let's get started.
 
