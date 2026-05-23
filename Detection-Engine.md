@@ -100,7 +100,13 @@ It is a pure evaluation service.
 
 ## Matcher API
 
+The Matcher service exposes both single-rule and batch matching endpoints.
+
+### Single Match
+
 `POST /detectionengine/matcher/find_match`
+
+Evaluates one rule against one structured event document.
 
 **Request**
 
@@ -137,6 +143,14 @@ It is a pure evaluation service.
   }
 }
 ```
+
+### Batch Match
+
+`POST /detectionengine/matcher/find_matches_batch`
+
+Evaluates multiple rules against one event in a single request. This is the preferred path for the Detector because it reduces HTTP overhead between the Detector and Matcher services.
+
+If batch matching fails and fallback is enabled, the Detector can fall back to the single-match endpoint.
 # Detector
 
 The Detector service orchestrates detection at scale. It runs as a continuous worker process and evaluates parsed events against all configured detection rules.
@@ -157,14 +171,21 @@ The detector performs the following actions:
 - notifies the orchestrator service when a detection occurs
 
 **Processing Model**
-- Single-event processing (one event at a time)
+
+- Batch-oriented event processing
 - Continuous polling worker
-- Stateless between events
+- Event claim / lease model to avoid duplicate processing
+- Multiple event workers
+- Optional batch Matcher API usage
+- Optional fallback to single Matcher calls
+- Stateless between claimed batches
 - Short sleep backoff when idle or on error
 
 **Event Selection Criteria**
 
-Events are selected from the `event_state` collection where:
+Events are selected from the `event_state` collection when they have been parsed but not yet detected.
+
+Typical selection criteria:
 
 ```json
 {
@@ -173,29 +194,58 @@ Events are selected from the `event_state` collection where:
 }
 ```
 
-The corresponding event document is then loaded from the `events` collection.
+In multi-tenant deployments, the Detector also scopes work by `context_id`.
 
-All detection rules are loaded directly from MongoDB on each processing cycle from the configured rules collection.
+The Detector claims work using a lease so multiple Detector replicas can run at the same time without intentionally processing the same event. The corresponding event document is then loaded from the `events` collection.
 
-The MongoDB `_id` field is removed before rules are evaluated.
+In the current data model:
+
+- `event_state.event_id` points to the matching event document
+- the event document is loaded from the `events` collection
+- detection output is written back to `event_state`
+- optional detection summaries may also be written to the `detections` collection
+
+Detection rules are loaded from the configured rules collection and evaluated against the structured event document.
 
 **Detector Workflow**
 
 ```
-1. Poll event_state where:
-       parsed = true
-       detected = false
-2. Load corresponding event document
-3. Load all detection rules from MongoDB
-4. For each rule:
-       call Matcher service
-5. Build analysis result
-6. Extract correlate_on fields from matched rules
-7. Update event_state with detection outcome
-8. If detection=true:
-       notify orchestrator
-9. Optionally write to detections collection
+1. Poll event_state for parsed, undetected events
+2. Claim a batch of events using a processing lease
+3. Load the corresponding event documents from events
+4. Load detection rules from MongoDB
+5. For each event:
+       evaluate rules using the Matcher API
+       prefer batch matching when enabled
+       fall back to single matching if configured
+6. Build the detection analysis result
+7. Extract correlate_on values from matched rules
+8. Update event_state with the detection outcome
+9. If detection=true:
+       optionally write to detections
+       notify the incident orchestrator
+10. Release/complete the claimed work
 ```
+
+### Runtime Settings
+
+The Detector can be tuned through environment variables.
+
+| Setting | Purpose |
+|---|---|
+| `DETECTOR_BATCH_SIZE` | Number of events claimed and processed per batch. |
+| `DETECTOR_EVENT_WORKERS` | Number of event-processing workers. |
+| `DETECTOR_MATCH_WORKERS` | Number of matcher worker threads. |
+| `DETECTOR_POLL_INTERVAL` | Sleep interval between polling loops. |
+| `DETECTOR_CLAIM_LEASE_SECONDS` | How long a claimed event remains leased before it can be retried. |
+| `DETECTOR_USE_MATCHER_BATCH` | Enables the Matcher batch endpoint. |
+| `DETECTOR_MATCHER_BATCH_FALLBACK` | Falls back to single matcher calls if batch matching fails. |
+| `MATCHER_HTTP_POOL_SIZE` | HTTP connection pool size used for Matcher calls. |
+| `MATCHER_BATCH_TIMEOUT` | Timeout for batch Matcher requests. |
+| `DETECTOR_NOTIFY_ORCHESTRATOR` | Enables notification to the incident orchestrator. |
+| `DETECTOR_WRITE_DETECTIONS` | Enables writing summary documents to the `detections` collection. |
+| `CONTEXT_ID` | Default context used by the Detector. |
+| `INCLUDE_MISSING_DEFAULT_CONTEXT` | Allows fallback processing of older records that do not have a `context_id`. |
 
 The detector produces an analysis document for each processed event:
 ```json
@@ -270,9 +320,9 @@ end
 
 subgraph DET[Detector Service]
   DLOOP[worker loop]
-  DFETCH[fetch unprocessed event]
+  DFETCH[claim batch of parsed events]
   DRULES[load rules]
-  DANALYZE[analyze event]
+  DANALYZE[batch analyze events]
   DWRITE[persist result]
   DNOTIFY[notify orchestrator]
   DSTORE[store detection]
