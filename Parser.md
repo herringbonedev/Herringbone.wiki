@@ -282,6 +282,150 @@ Extractor behavior:
 - zero matches return an empty list
 - JSONPath errors are returned as field-level error strings
 
+
+## JSONPath-Only Card Example
+
+Use this format when the raw event body is valid JSON text, such as Cloudflare, nginx JSON logs, or application JSON logs.
+
+```json
+{
+  "name": "Cloudflare HTTP JSON event",
+  "selector": {
+    "type": "raw",
+    "value": "\"ClientRequestHost\""
+  },
+  "jsonp": [
+    {
+      "http_host": "$.ClientRequestHost"
+    },
+    {
+      "http_method": "$.ClientRequestMethod"
+    },
+    {
+      "http_path": "$.ClientRequestPath"
+    },
+    {
+      "http_status": "$.EdgeResponseStatus"
+    },
+    {
+      "source_ip": "$.ClientIP"
+    },
+    {
+      "user_agent": "$.ClientRequestUserAgent"
+    }
+  ]
+}
+```
+
+Example raw event:
+
+```json
+{
+  "ClientIP": "203.0.113.45",
+  "ClientRequestHost": "example.com",
+  "ClientRequestMethod": "GET",
+  "ClientRequestPath": "/login",
+  "ClientRequestUserAgent": "curl/8.4.0",
+  "EdgeResponseStatus": 403
+}
+```
+
+Example extracted fields:
+
+```json
+{
+  "http_host": "example.com",
+  "http_method": "GET",
+  "http_path": "/login",
+  "http_status": 403,
+  "source_ip": "203.0.113.45",
+  "user_agent": "curl/8.4.0"
+}
+```
+
+## Mixed Regex and JSONPath Card Example
+
+A card may include both `regex` and `jsonp`. Use this when most fields are available as JSON, but one or more useful values are embedded inside a text field.
+
+For mixed cards, use the Extractor-compatible regex shape:
+
+```json
+{
+  "field_name": "regex pattern"
+}
+```
+
+Example mixed card:
+
+```json
+{
+  "name": "Application JSON login event",
+  "selector": {
+    "type": "raw",
+    "value": "\"event_type\":\"login\""
+  },
+  "jsonp": [
+    {
+      "event_type": "$.event_type"
+    },
+    {
+      "source_ip": "$.source.ip"
+    },
+    {
+      "username": "$.user.name"
+    },
+    {
+      "status": "$.auth.status"
+    },
+    {
+      "message": "$.message"
+    }
+  ],
+  "regex": [
+    {
+      "auth_method": "method=([a-zA-Z0-9_-]+)"
+    },
+    {
+      "target_user": "user=([a-zA-Z0-9_.-]+)"
+    }
+  ]
+}
+```
+
+Example raw event:
+
+```json
+{
+  "event_type": "login",
+  "source": {
+    "ip": "203.0.113.45"
+  },
+  "user": {
+    "name": "andrew"
+  },
+  "auth": {
+    "status": "failed"
+  },
+  "message": "login failed user=andrew method=password reason=bad_password"
+}
+```
+
+Example extracted fields:
+
+```json
+{
+  "event_type": "login",
+  "source_ip": "203.0.113.45",
+  "username": "andrew",
+  "status": "failed",
+  "message": "login failed user=andrew method=password reason=bad_password",
+  "auth_method": "password",
+  "target_user": "andrew"
+}
+```
+
+> Mixed regex and JSONPath cards are handled by the Extractor path. Keep `EXTRACTOR_FALLBACK_ENABLED=true` when using JSONPath or mixed cards.
+
 # CardSet Service
 
 The CardSet service is a FastAPI API for managing cards. It validates card shape, applies context-aware MongoDB operations, and audits card actions.
