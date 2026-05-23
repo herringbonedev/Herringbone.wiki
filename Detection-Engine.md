@@ -615,14 +615,3 @@ AUTH_DB
 ```
 
 The current service code constructs the Mongo wrapper from `MONGO_USER`, `MONGO_PASS`, `DB_NAME`, and `MONGO_HOST`.
-
-## Operational Notes
-
-- The Matcher is stateless and horizontally scalable.
-- The Ruleset API is context-aware and scope-protected.
-- The Detector is a worker process, not an HTTP API.
-- `detected` and `detection` are different fields.
-- Parser output is read from `parse_results` and exposed to rules under `parsed`.
-- `correlate_on` currently forwards configured field names/paths, not extracted field values.
-- Regex rules are currently the implemented matching type.
-- `standard` rules are accepted by the Ruleset schema but are not implemented in the current Matcher.
