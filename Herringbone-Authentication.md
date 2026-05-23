@@ -8,8 +8,8 @@ It is responsible for:
 - issuing user JWTs
 - issuing short-lived context tokens
 - managing user scopes
-- managing customer service accounts
-- managing internal/platform service accounts
+- managing platform robot service accounts
+- managing context-scoped robot service accounts
 - issuing service JWTs
 - creating and revoking ingestion keys
 - enforcing context-aware access controls
@@ -29,7 +29,7 @@ The Auth service is split into four core routers:
 |---|---|
 | `auth` | Login, context-token creation, and scope listing. |
 | `users` | User registration, login, context-token creation, user listing, user scope updates, and user deletion. |
-| `services` | Customer and internal service account registration, service token creation, service scope updates, and service deletion. |
+| `services` | Robot service account registration, service token creation, service scope updates, and service deletion. |
 | `ingestion` | Ingestion key creation, listing, revocation, and health checks. |
 
 Core routers are always loaded. Enterprise extensions are loaded only if `app.enterprise.register_enterprise` can be imported.
@@ -48,8 +48,8 @@ Auth supports both Core and Enterprise behavior.
 
 | Mode | Behavior |
 |---|---|
-| Core / Free | Uses the default context: `default`. Customer service accounts can exist in `default`. |
-| Enterprise | Customer-owned service accounts require a non-default organization context. Platform/internal service accounts still live in `default`. |
+| Core / Free | Uses the default context: `default`. Context-scoped robot service accounts can exist in `default`. |
+| Enterprise | Context-scoped robot service accounts require a non-default organization context. Platform/internal robot service accounts still live in `default`. |
 
 Enterprise mode is controlled by:
 
@@ -67,7 +67,7 @@ Auth uses MongoDB as its control-plane database.
 |---|---|
 | `users` | Stores user accounts, password hashes, and global scopes. |
 | `scopes` | Stores known scope metadata for UI/API display. |
-| `service_accounts` | Stores internal and customer service account definitions. |
+| `service_accounts` | Stores robot service account definitions. |
 | `ingestion_keys` | Stores hashed ingestion keys by context. |
 | `organization_members` | Used in Enterprise mode to resolve organization users, roles, and org scopes. |
 | `audit_log` | Written through `AuditLogger` for security-sensitive activity. |
@@ -402,22 +402,26 @@ This route requires `platform:admin`.
 
 ## Service Accounts
 
+Service accounts are robot identities for non-human systems such as Herringbone services, receivers, forwarders, automations, and integrations.
+
 Auth supports two service account classes:
 
 | Type | Stored context | Purpose |
 |---|---|---|
-| Internal/platform service account | `default` | Herringbone platform services. |
-| Customer service account | Current customer/org context | User-created service accounts. |
+| Platform robot service account | `default` | Internal Herringbone platform services. |
+| Context-scoped robot service account | Current context/org context | Non-human integrations, receivers, forwarders, automations, or service clients. |
 
 All service accounts are stored in the `service_accounts` collection.
 
-### Internal Service Registration
+Implementation note: some internal code fields and audit event names use `owner_type: "customer"` or `customer_service_*`. In user-facing docs, that means a context-scoped robot service account, not a human customer account.
+
+### Platform Robot Service Registration
 
 ```http
 POST /herringbone/auth/services/internal/register
 ```
 
-Registers a platform/internal service account in the `default` context.
+Registers a platform robot service account in the `default` context.
 
 Requires wildcard scope `*`.
 
@@ -445,13 +449,13 @@ Stored document shape:
 }
 ```
 
-### Internal Service Token
+### Platform Robot Service Token
 
 ```http
 POST /herringbone/auth/services/internal/token
 ```
 
-Mints an RS256 service JWT for an enabled internal service account.
+Mints an RS256 service JWT for an enabled platform robot service account.
 
 Requires wildcard scope `*`.
 
@@ -466,19 +470,19 @@ Request:
 
 The requested token scopes must be within the scopes granted to the service account unless the service account has `*`.
 
-### Customer Service Registration
+### Context-Scoped Robot Service Registration
 
 ```http
 POST /herringbone/auth/services/register
 ```
 
-Registers a customer/user-created service account.
+Registers a context-scoped robot service account.
 
 Request:
 
 ```json
 {
-  "service_name": "customer-forwarder",
+  "service_name": "log-forwarder",
   "scopes": ["logs:ingest"]
 }
 ```
@@ -487,15 +491,15 @@ Behavior:
 
 - Requires `orgs:keys:write`.
 - Requires a user identity.
-- Core allows the service account in `default`.
-- Enterprise requires a non-default organization context.
+- Core allows the robot service account in `default`.
+- Enterprise requires a non-default organization context for context-scoped robot service accounts.
 - Duplicate service names within the same context are rejected.
 
 Stored document shape:
 
 ```json
 {
-  "service_name": "customer-forwarder",
+  "service_name": "log-forwarder",
   "service_id": "customer-forwarder",
   "owner_type": "customer",
   "internal": false,
@@ -507,25 +511,25 @@ Stored document shape:
 }
 ```
 
-### List Customer Services
+### List Context-Scoped Robot Services
 
 ```http
 GET /herringbone/auth/services
 ```
 
-Lists customer service accounts in the current context.
+Lists context-scoped robot service accounts in the current context.
 
 Requires `orgs:keys:read`.
 
-Internal/platform service accounts are excluded.
+Platform robot service accounts are excluded.
 
-### Set Customer Service Scopes
+### Set Context-Scoped Robot Service Scopes
 
 ```http
 POST /herringbone/auth/services/scopes/set
 ```
 
-Updates the granted scopes on a customer service account.
+Updates the granted scopes on a context-scoped robot service account.
 
 Requires `orgs:keys:write`.
 
@@ -533,7 +537,7 @@ Request:
 
 ```json
 {
-  "service_name": "customer-forwarder",
+  "service_name": "log-forwarder",
   "scopes": ["logs:ingest", "logs:read"]
 }
 ```
@@ -543,13 +547,13 @@ The same admin-scope assignment protection applies here:
 - assigning `*` or `platform:admin` requires `*` or `platform:admin`
 - assigning `org:admin` requires `*`, `platform:admin`, or `org:admin`
 
-### Customer Service Token
+### Context-Scoped Robot Service Token
 
 ```http
 POST /herringbone/auth/service-token
 ```
 
-Mints an RS256 service JWT for a customer service account in the current context.
+Mints an RS256 service JWT for a context-scoped robot service account in the current context.
 
 Requires `orgs:keys:write`.
 
@@ -557,7 +561,7 @@ Request:
 
 ```json
 {
-  "service": "customer-forwarder",
+  "service": "log-forwarder",
   "scopes": ["logs:ingest"]
 }
 ```
@@ -574,17 +578,17 @@ Response:
 }
 ```
 
-### Delete Customer Service
+### Delete Context-Scoped Robot Service
 
 ```http
 DELETE /herringbone/auth/services/{service_name}
 ```
 
-Deletes a customer service account from the current context.
+Deletes a context-scoped robot service account from the current context.
 
 Requires `orgs:keys:write`.
 
-Internal/platform service accounts are not deleted through this route.
+Platform robot service accounts are not deleted through this route.
 
 ## Ingestion Keys
 
@@ -750,13 +754,13 @@ Examples include:
 | `users_list` | Users listed. |
 | `user_scopes_updated` | User scopes changed. |
 | `user_deleted` | User deleted. |
-| `internal_service_registered` | Internal service account registered. |
-| `internal_service_token_created` | Internal service token issued. |
-| `customer_service_registered` | Customer service account registered. |
-| `customer_services_listed` | Customer service accounts listed. |
-| `customer_service_scopes_updated` | Customer service scopes updated. |
-| `customer_service_token_created` | Customer service token issued. |
-| `customer_service_deleted` | Customer service account deleted. |
+| `internal_service_registered` | Platform robot service account registered. |
+| `internal_service_token_created` | Platform robot service token issued. |
+| `customer_service_registered` | Context-scoped robot service account registered. |
+| `customer_services_listed` | Context-scoped robot service accounts listed. |
+| `customer_service_scopes_updated` | Context-scoped robot service scopes updated. |
+| `customer_service_token_created` | Context-scoped robot service token issued. |
+| `customer_service_deleted` | Context-scoped robot service account deleted. |
 | `ingestion_key_created` | Ingestion key created. |
 | `ingestion_key_revoked` | Ingestion key revoked. |
 | `ingestion_key_denied` | Ingestion key action denied. |
@@ -820,14 +824,14 @@ ING --> AUD
 - First-user bootstrap requires `x-bootstrap-token` when no users exist.
 - User accounts are stored in the `default` context.
 - Core/free deployments use `context_id="default"`.
-- Enterprise deployments use non-default organization contexts for customer-owned service accounts and ingestion keys.
+- Enterprise deployments use non-default organization contexts for context-scoped robot service accounts and ingestion keys.
 - Ingestion keys are never stored in plaintext.
 - Ingestion key revoke disables the key instead of deleting it.
-- Customer service token requests cannot exceed the scopes granted to that service account.
-- Internal service accounts and customer service accounts are intentionally separate.
+- Context-scoped robot service token requests cannot exceed the scopes granted to that service account.
+- Platform robot service accounts and context-scoped robot service accounts are intentionally separate.
 
 ## Current Code Notes
 
 - `auth.py` and `users.py` both define `POST /login` and `POST /context-token`. They currently implement the same behavior. The wiki documents the route behavior once to avoid duplicate user-facing documentation.
-- The ingestion-key routes require a non-default context. In Core/free mode, customer-owned service accounts can exist in `default`, but ingestion key creation still requires an organization context.
+- The ingestion-key routes require a non-default context. In Core/free mode, context-scoped robot service accounts can exist in `default`, but ingestion key creation still requires an organization context.
 - Enterprise organization routes are not included in this archive. The core app only loads them when the optional enterprise module is present.
