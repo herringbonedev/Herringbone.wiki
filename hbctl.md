@@ -1,5 +1,3 @@
-# hbctl Operator Guide
-
 `hbctl` is the local control CLI for Herringbone Docker Compose deployments.
 
 It is used to start, stop, upgrade, inspect, and bootstrap Herringbone services while protecting local MongoDB data and managing the runtime secrets required by the platform.
