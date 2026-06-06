@@ -29,8 +29,6 @@ hbctl status
 
 `hbctl` expects compose files and `init-mongo.js` to be discoverable from the current working directory.
 
----
-
 ## Core Concepts
 
 ### Protected Core
@@ -108,8 +106,6 @@ Examples:
 - `fingerprint-scoreset`
 - `fingerprint-identifier`
 
----
-
 ## Core vs Enterprise Mode
 
 `hbctl` supports two deployment modes.
@@ -163,8 +159,6 @@ parser-enrichment
 
 `--enterprise` controls mode and included services. It does not mean Docker service names get a `-e` suffix.
 
----
-
 ## Build and Install
 
 Build from the hbctl repository:
@@ -198,8 +192,6 @@ or:
 make install
 ```
 
----
-
 ## Version and Revision
 
 Check the installed version:
@@ -218,8 +210,6 @@ rev      rev-a3f9c21b7e04
 The `version` field is the public hbctl version.
 
 The `rev` field is an opaque build identifier. It should not describe the patch or feature name. It exists so operators can confirm that they installed a newer build.
-
----
 
 ## Secrets Model
 
@@ -282,8 +272,6 @@ When `--secrets` is used:
 - runtime secret files are written under `<path>/runtime`
 - compose-compatible environment variables are exported for relocated secrets paths
 
----
-
 ## Authentication and User Tokens
 
 Log in to Herringbone auth and store the returned user token in the encrypted hbctl secrets store:
@@ -316,8 +304,6 @@ TOKEN=$(
 
 echo "$TOKEN"
 ```
-
----
 
 ## Starting the Stack
 
@@ -383,8 +369,6 @@ Enterprise element:
 hbctl start --element fingerprint-identifier --enterprise
 ```
 
----
-
 ## Stopping the Stack
 
 Stop application services:
@@ -425,8 +409,6 @@ Stop one element:
 hbctl stop --element parser-extractor
 ```
 
----
-
 ## Status
 
 Show compact status:
@@ -458,8 +440,6 @@ Machine-readable output:
 hbctl status --json
 ```
 
----
-
 ## Logs
 
 Show unit logs:
@@ -485,8 +465,6 @@ Follow element logs:
 ```bash
 hbctl logs --element parser-extractor --follow
 ```
-
----
 
 ## Receivers
 
@@ -557,8 +535,6 @@ hbctl receiver start \
 ```
 
 `hbctl` does not mint ingestion keys for receiver forwarding. Supply the existing key.
-
----
 
 ## Upgrade Workflows
 
@@ -667,8 +643,6 @@ Skip pulls:
 hbctl upgrade --all --no-pull
 ```
 
----
-
 ## MongoDB Init and Migration Replay
 
 `hbctl` replays `init-mongo.js` after MongoDB is reachable.
@@ -701,8 +675,6 @@ enterprise platform/org seed
 
 Enterprise-only platform data should not be created in core/free mode.
 
----
-
 ## MongoDB Safety Rules
 
 MongoDB is protected.
@@ -731,8 +703,6 @@ Recommended before any manual MongoDB upgrade:
 4. upgrade MongoDB intentionally
 5. restart services
 
----
-
 ## Service Account Token Bootstrap
 
 Many Herringbone services require service account tokens mounted from `secrets/runtime`.
@@ -759,8 +729,6 @@ hbctl start --element parser-extractor --token-create
 
 The old `--no-token-create` flag is deprecated and should not be used.
 
----
-
 ## Prune
 
 Remove stopped Herringbone application containers:
@@ -778,8 +746,6 @@ hbctl prune --core
 ```
 
 Even with `--core`, volumes are not removed.
-
----
 
 ## Common Operator Workflows
 
@@ -859,8 +825,6 @@ hbctl restart --element parser-extractor
 ```bash
 hbctl upgrade --element parser-extractor
 ```
-
----
 
 ## Troubleshooting
 
@@ -981,8 +945,6 @@ hbctl start --all
 
 Only use this for disposable local development data.
 
----
-
 ## Environment Variables
 
 Disable color:
@@ -1003,8 +965,6 @@ Custom secrets directory:
 ```bash
 hbctl --secrets /secure/herringbone/secrets start --all
 ```
-
----
 
 ## Command Reference
 
