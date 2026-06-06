@@ -4,45 +4,6 @@
 
 It is used to start, stop, upgrade, inspect, and bootstrap Herringbone services while protecting local MongoDB data and managing the runtime secrets required by the platform.
 
-This page is intended for operators running Herringbone locally with Docker Compose.
-
----
-
-## Table of Contents
-
-- [What hbctl Is](#what-hbctl-is)
-- [What hbctl Is Not](#what-hbctl-is-not)
-- [Required Directory Layout](#required-directory-layout)
-- [Core Concepts](#core-concepts)
-- [Core vs Enterprise Mode](#core-vs-enterprise-mode)
-- [Build and Install](#build-and-install)
-- [Version and Revision](#version-and-revision)
-- [Secrets Model](#secrets-model)
-- [Authentication and User Tokens](#authentication-and-user-tokens)
-- [Starting the Stack](#starting-the-stack)
-- [Stopping the Stack](#stopping-the-stack)
-- [Status](#status)
-- [Logs](#logs)
-- [Receivers](#receivers)
-- [Upgrade Workflows](#upgrade-workflows)
-- [MongoDB Init and Migration Replay](#mongodb-init-and-migration-replay)
-- [MongoDB Safety Rules](#mongodb-safety-rules)
-- [Service Account Token Bootstrap](#service-account-token-bootstrap)
-- [Prune](#prune)
-- [Common Operator Workflows](#common-operator-workflows)
-- [Troubleshooting](#troubleshooting)
-- [Environment Variables](#environment-variables)
-- [Command Reference](#command-reference)
-- [Operational Philosophy](#operational-philosophy)
-
----
-
-## What hbctl Is
-
-`hbctl` is the control-plane CLI for operating a local Herringbone deployment.
-
-It wraps Docker Compose operations with Herringbone-specific lifecycle rules so the operator does not have to manually coordinate dozens of services, token files, compose projects, MongoDB initialization, and safe upgrade behavior.
-
 ## Required Directory Layout
 
 Run `hbctl` from the Herringbone `docker/` directory.
