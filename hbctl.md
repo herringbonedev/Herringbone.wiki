@@ -27,13 +27,6 @@ cd ~/Projects/Herringbone/docker
 hbctl status
 ```
 
-Enterprise:
-
-```bash
-cd ~/Projects/Herringbone-enterprise/docker
-hbctl status
-```
-
 `hbctl` expects compose files and `init-mongo.js` to be discoverable from the current working directory.
 
 ---
