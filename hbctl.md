@@ -6,7 +6,7 @@ It is used to start, stop, upgrade, inspect, and bootstrap Herringbone services 
 
 Run `hbctl` from the Herringbone `docker/` directory.
 
-Example core/free checkout:
+Example:
 
 ```text
 ~/Projects/Herringbone/
@@ -16,21 +16,6 @@ Example core/free checkout:
     compose.herringbone.auth.yml
     compose.parser.extractor.yml
     compose.search.yml
-    init-mongo.js
-    secrets/
-```
-
-Example enterprise checkout:
-
-```text
-~/Projects/Herringbone-enterprise/
-  docker/
-    compose.mongo.yml
-    compose.proxy.yml
-    compose.herringbone.auth.yml
-    compose.fingerprint.scoreset.yml
-    compose.fingerprint.identifier.yml
-    compose.parser.enrichment.yml
     init-mongo.js
     secrets/
 ```
